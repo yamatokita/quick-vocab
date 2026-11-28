@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quick Vocab — Japanese Learning</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --panel: #ffffff;
+      --ink: #1e293b;
+      --muted: #718096;
+      --accent: #635bff;
+      --accent2: #e9e8ff;
+      --border: #e4e8f0;
+      --shadow: 0 12px 36px rgba(28, 42, 75, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .app {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 26px 20px 50px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .brand h1 {
+      font-size: 22px;
+      margin: 0;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: 0.15s;
+      font-size: 14px;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn.soft {
+      background: var(--accent2);
+      color: var(--accent);
+      border-color: transparent;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 20px;
+    }
+
+    .layout.sidebar-collapsed {
+      grid-template-columns: 1fr;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      padding: 18px;
+    }
+
+    .sidebar.collapsed {
+      display: none;
+    }
+
+    .sidebar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sidebar-head h2 {
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--accent2);
+      color: var(--accent);
+    }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      background: #ffffff;
+    }
+
+    .file-item.active {
+      border-color: var(--accent);
+      background: #f3f2ff;
+    }
+
+    .file-item strong {
+      font-size: 13px;
+      display: block;
+      word-break: break-word;
+    }
+
+    .file-item small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .count {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 14px 2px 0;
+    }
+
+    .main {
+      padding: 24px;
+      min-height: 590px;
+    }
+
+    .empty {
+      height: 100%;
+      min-height: 520px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      padding: 30px;
+    }
+
+    .empty .emoji {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    .empty h3 {
+      color: var(--ink);
+      margin: 8px 0;
+    }
+
+    .empty p {
+      max-width: 380px;
+      line-height: 1.6;
+      margin: 0 auto 18px;
+    }
+
+    .study-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .study-head .label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .head-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .word-list-panel {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fafaff;
+      margin-bottom: 18px;
+      padding: 8px;
+    }
+
+    .word-search-wrap {
+      margin-bottom: 8px;
+    }
+
+    .word-search {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--ink);
+      background: #ffffff;
+      outline: none;
+    }
+
+    .word-search:focus {
+      border-color: var(--accent);
+    }
+
+    .word-list-items {
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .word-list-empty {
+      padding: 14px 12px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .word-list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .word-list-row:hover {
+      background: #eef0ff;
+    }
+
+    .word-list-row.active {
+      background: var(--accent2);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .word-list-row .w-main {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .word-list-row .w-idx {
+      color: var(--muted);
+      font-size: 12px;
+      min-width: 28px;
+    }
+
+    .word-list-row .w-reading {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .word-list-row .w-meaning {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .progress-wrap {
+      height: 7px;
+      background: #eef0f5;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 10px 0 24px;
+    }
+
+    .progress {
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      transition: width 0.25s;
+    }
+
+    .flashcard {
+      touch-action: pan-y;
+      min-height: 330px;
+      border: 1px solid #e7e8f7;
+      border-radius: 20px;
+      background: linear-gradient(150deg, #fafaff, #f0f1ff);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 26px 56px;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+    }
+
+    .card-tag {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      background: #ffffff;
+      color: var(--accent);
+      border-radius: 99px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .speak-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      transition: 0.15s;
+      z-index: 2;
+    }
+
+    .speak-btn:hover {
+      transform: scale(1.06);
+      background: var(--accent2);
+    }
+
+    .speak-btn.speaking {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .jp {
+      font-size: clamp(30px, 5vw, 52px);
+      font-weight: 750;
+      letter-spacing: 0.02em;
+      margin: 15px 0;
+    }
+
+    .reading {
+      font-size: 18px;
+      color: #7775bb;
+      margin-top: -3px;
+    }
+
+    .meaning {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 15px 0 8px;
+    }
+
+    .example {
+      font-size: 16px;
+      line-height: 1.7;
+      max-width: 620px;
+      color: #455168;
+      margin: 8px auto;
+    }
+
+    .example .translation {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .tap-hint {
+      font-size: 12px;
+      color: #a0a5b7;
+      margin-top: 18px;
+      display: none;
+    }
+
+    .bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 18px;
+    }
+
+    .bottom .btn {
+      font-size: 13px;
+    }
+
+    .hide {
+      display: none !important;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: 0.2s;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .main {
+        padding: 16px;
+      }
+      .empty {
+        min-height: 250px;
+      }
+      .top {
+        align-items: flex-start;
+      }
+      .flashcard {
+        min-height: 300px;
+        padding: 26px 20px;
+      }
+      .bottom {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .bottom > div {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .brand h1 {
+        font-size: 19px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">Q</div>
+        <div>
+          <h1>Quick Vocab</h1>
+          <p>Learn Japanese vocabulary quickly every day</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn soft" id="toggleSidebarBtn" title="Toggle Vocabulary List menu">📚 Sets</button>
+        <button type="button" class="btn primary" id="addFilesTop">+ Add JSON</button>
+        <button type="button" class="btn" id="addFolder">📁 Select Folder</button>
+      </div>
+    </header>
+
+    <div class="layout" id="mainLayout">
+      <aside class="panel sidebar" id="sidebarPanel">
+        <div class="sidebar-head">
+          <h2>📚 Vocabulary List</h2>
+          <button type="button" class="icon-btn" id="closeSidebarBtn" title="Close menu">✕</button>
+        </div>
+        <div class="file-list" id="fileList"></div>
+        <p class="hint">Please select a JSON file. Browsers cannot automatically search files or folders without permission.</p>
+      </aside>
+
+      <section class="panel main" id="mainPanel">
+        <div class="empty" id="emptyState">
+          <div>
+            <div class="emoji">🗂️</div>
+            <h3>Select a Vocabulary Set to Study</h3>
+            <p>Add a JSON file and select it from the list on the left to start studying with flashcards.</p>
+            <button type="button" class="btn primary" id="emptyAdd">Select JSON File</button>
+          </div>
+        </div>
+
+        <div class="study hide" id="study">
+          <div class="study-head">
+            <div>
+              <div class="label" id="setName">Vocabulary</div>
+              <strong id="wordCounter">1 / 1</strong>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn" id="wordListBtn" title="View word list">📋 Word List</button>
+              <button type="button" class="btn" id="autoAudio" title="Toggle auto-pronounce">🔇 Auto: Off</button>
+              <button type="button" class="btn soft" id="shuffle">🔀 Shuffle</button>
+            </div>
+          </div>
+
+          <div class="word-list-panel hide" id="wordListPanel">
+            <div class="word-search-wrap">
+              <input type="search" class="word-search" id="wordSearchInput" placeholder="🔍 Search word, reading, meaning..." autocomplete="off" />
+            </div>
+            <div class="word-list-items" id="wordListItems"></div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress" id="progress"></div>
+          </div>
+
+          <div class="flashcard" id="card" role="button" tabindex="0">
+            <span class="card-tag" id="tag">Word</span>
+            <button type="button" class="speak-btn" id="speakBtn" title="Pronounce (R)">🔊</button>
+            <div class="jp" id="word"></div>
+            <div class="reading" id="reading"></div>
+            <div class="answer hide" id="answer">
+              <div class="meaning" id="meaning"></div>
+              <div class="example" id="example"></div>
+            </div>
+            <div class="tap-hint" id="tapHint">Tap the card to show meaning · Swipe left/right for next/previous word</div>
+          </div>
+
+          <div class="bottom">
+            <span id="fileSummary"></span>
+            <div>
+              <button type="button" class="btn" id="known">✓ Known</button>
+              <button type="button" class="btn" id="unknown">↻ Review</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <input class="file-input" id="filePicker" type="file" accept=".json,application/json" multiple />
+  <input class="file-input" id="folderPicker" type="file" accept=".json,application/json" multiple webkitdirectory />
+
+  <script>
+    const files = [];
+    let currentFile = null;
+    let currentIndex = 0;
+    let shown = false;
+    let autoPlay = false;
+    let wordListOpen = false;
+    let sidebarOpen = true;
+    let order = [];
+    const known = new Set();
+    const unknown = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    function setSidebarOpen(open) {
+      sidebarOpen = open;
+      $("sidebarPanel").classList.toggle("collapsed", !sidebarOpen);
+      $("mainLayout").classList.toggle("sidebar-collapsed", !sidebarOpen);
+      $("toggleSidebarBtn").classList.toggle("soft", sidebarOpen);
+    }
+
+    $("toggleSidebarBtn").addEventListener("click", () => setSidebarOpen(!sidebarOpen));
+    $("closeSidebarBtn").addEventListener("click", () => setSidebarOpen(false));
+
+    function notify(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1900);
+    }
+
+    function pickFile() {
+      $("filePicker").click();
+    }
+
+    function pickFolder() {
+      $("folderPicker").click();
+    }
+
+    $("addFilesTop").addEventListener("click", pickFile);
+    $("emptyAdd").addEventListener("click", pickFile);
+    $("addFolder").addEventListener("click", pickFolder);
+
+    $("filePicker").addEventListener("change", (e) => loadFiles([...e.target.files]));
+    $("folderPicker").addEventListener("change", (e) => loadFiles([...e.target.files]));
+
+    function speakCurrentWord() {
+      if (currentFile === null) return;
+      if (!("speechSynthesis" in window)) {
+        notify("Browser does not support text-to-speech");
+        return;
+      }
+      const w = files[currentFile].words[order[currentIndex]];
+      const textToSpeak = w.reading || w.word;
+      if (!textToSpeak) return;
+
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(textToSpeak);
+      utter.lang = "ja-JP";
+      utter.rate = 0.95;
+
+      const voices = window.speechSynthesis.getVoices();
+      const jpVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ja"));
+      if (jpVoice) utter.voice = jpVoice;
+
+      const btn = $("speakBtn");
+      utter.onstart = () => btn.classList.add("speaking");
+      utter.onend = () => btn.classList.remove("speaking");
+      utter.onerror = () => btn.classList.remove("speaking");
+      window.speechSynthesis.speak(utter);
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function normalizeWord(x) {
+      if (typeof x === "string") return { word: x };
+      return {
+        word: x.word ?? x.vocab ?? x.term ?? x.japanese ?? x.日本語 ?? x.từ_vựng ?? x["Từ vựng"] ?? "",
+        reading: x.reading ?? x.hiragana ?? x.kana ?? x.読み ?? x.furigana ?? x["Hiragana"] ?? "",
+        meaning: x.meaning ?? x.translation ?? x.vn ?? x.意味 ?? x.ý_nghĩa ?? x["Ý nghĩa tiếng Việt"] ?? "",
+        example: x.example ?? x.sentence ?? x.例文 ?? x["Ví dụ"] ?? "",
+        exampleTranslation: x.exampleTranslation ?? x.example_vi ?? x.translationExample ?? x.example_meaning ?? ""
+      };
+    }
+
+    function parseJson(data) {
+      let arr = Array.isArray(data) ? data : (data.words ?? data.vocabulary ?? data.items ?? data.data ?? []);
+      if (!Array.isArray(arr)) throw new Error("Invalid array");
+      return arr.map(normalizeWord).filter((x) => x.word);
+    }
+
+    async function loadFiles(list) {
+      for (const f of list) {
+        try {
+          const text = await f.text();
+          const data = JSON.parse(text);
+          const words = parseJson(data);
+          if (!words.length) throw new Error("Empty");
+          const existing = files.find((x) => x.name === f.name);
+          if (existing) {
+            existing.words = words;
+            existing.size = f.size;
+          } else {
+            files.push({
+              name: f.webkitRelativePath || f.name,
+              shortName: f.name,
+              words,
+              size: f.size
+            });
+          }
+          notify(`Loaded: ${f.name} (${words.length} words)`);
+        } catch (err) {
+          notify(`${f.name}: Invalid JSON format`);
+        }
+      }
+      renderFileList();
+      if (currentFile === null && files.length > 0) {
+        selectFile(0);
+      }
+      $("filePicker").value = "";
+      $("folderPicker").value = "";
+    }
+
+    function renderFileList() {
+      const listEl = $("fileList");
+      listEl.innerHTML = "";
+      if (!files.length) {
+        listEl.innerHTML = '<div class="hint">No files loaded yet.</div>';
+        return;
+      }
+      files.forEach((f, i) => {
+        const el = document.createElement("div");
+        el.className = "file-item" + (currentFile === i ? " active" : "");
+        el.innerHTML = `<div><strong title="${esc(f.name)}">${esc(f.shortName || f.name.split("/").pop())}</strong><small>${f.words.length} words</small></div><span class="count">JSON</span>`;
+        el.addEventListener("click", () => selectFile(i));
+        listEl.appendChild(el);
+      });
+    }
+
+    function selectFile(i) {
+      currentFile = i;
+      currentIndex = 0;
+      order = files[i].words.map((_, idx) => idx);
+      known.clear();
+      unknown.clear();
+      wordListOpen = false;
+      $("wordSearchInput").value = "";
+      $("wordListPanel").classList.add("hide");
+      $("wordListBtn").classList.remove("soft");
+      $("emptyState").classList.add("hide");
+      $("study").classList.remove("hide");
+      renderFileList();
+      renderCard();
+    }
+
+    function renderWordList() {
+      if (currentFile === null) return;
+      const itemsContainer = $("wordListItems");
+      const f = files[currentFile];
+      const q = $("wordSearchInput").value.trim().toLowerCase();
+      itemsContainer.innerHTML = "";
+
+      let matchedCount = 0;
+      order.forEach((wordIdx, pos) => {
+        const w = f.words[wordIdx];
+        if (q) {
+          const hay = `${pos + 1} ${w.word} ${w.reading} ${w.meaning}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+        matchedCount++;
+
+        const row = document.createElement("div");
+        row.className = "word-list-row" + (pos === currentIndex ? " active" : "");
+        row.innerHTML = `
+          <div class="w-main">
+            <span class="w-idx">${pos + 1}.</span>
+            <strong>${esc(w.word)}</strong>
+            ${w.reading ? `<span class="w-reading">【${esc(w.reading)}】</span>` : ""}
+          </div>
+          <span class="w-meaning">${esc(w.meaning || "")}</span>
+        `;
+        row.addEventListener("click", () => {
+          currentIndex = pos;
+          wordListOpen = false;
+          $("wordListPanel").classList.add("hide");
+          $("wordListBtn").classList.remove("soft");
+          renderCard();
+        });
+        itemsContainer.appendChild(row);
+      });
+
+      if (!matchedCount) {
+        itemsContainer.innerHTML = '<div class="word-list-empty">No matching words found</div>';
+        return;
+      }
+
+      if (!q) {
+        const activeRow = itemsContainer.querySelector(".word-list-row.active");
+        if (activeRow) {
+          activeRow.scrollIntoView({ block: "nearest" });
+        }
+      }
+    }
+
+    $("wordSearchInput").addEventListener("input", () => {
+      if (wordListOpen) renderWordList();
+    });
+
+    function renderCard() {
+      if (currentFile === null) return;
+      const f = files[currentFile];
+      const w = f.words[order[currentIndex]];
+      shown = false;
+      $("answer").classList.add("hide");
+      $("tapHint").classList.remove("hide");
+      $("setName").textContent = f.shortName || f.name;
+      $("wordCounter").textContent = `${currentIndex + 1} / ${order.length}`;
+      $("word").textContent = w.word;
+      $("reading").textContent = w.reading ? `【${w.reading}】` : "";
+      $("meaning").textContent = w.meaning || "No meaning registered";
+
+      let ex = "";
+      if (w.example) ex += `<div>${esc(w.example)}</div>`;
+      if (w.exampleTranslation) ex += `<div class="translation">${esc(w.exampleTranslation)}</div>`;
+      $("example").innerHTML = ex;
+
+      $("progress").style.width = ((currentIndex + 1) / order.length) * 100 + "%";
+      $("fileSummary").textContent = `${known.size} known · ${unknown.size} to review`;
+
+      if (wordListOpen) renderWordList();
+      if (autoPlay) speakCurrentWord();
+    }
+
+    function reveal() {
+      if (currentFile === null) return;
+      if (shown) {
+        shown = false;
+        $("answer").classList.add("hide");
+        $("tapHint").classList.remove("hide");
+      } else {
+        shown = true;
+        $("answer").classList.remove("hide");
+        $("tapHint").classList.add("hide");
+      }
+    }
+
+    function next() {
+      if (currentFile === null) return;
+      currentIndex = (currentIndex + 1) % order.length;
+      renderCard();
+    }
+
+    function prev() {
+      if (currentFile === null) return;
+      currentIndex = (currentIndex - 1 + order.length) % order.length;
+      renderCard();
+    }
+
+    $("speakBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      speakCurrentWord();
+    });
+
+    $("wordListBtn").addEventListener("click", () => {
+      if (currentFile === null) return;
+      wordListOpen = !wordListOpen;
+      $("wordListBtn").classList.toggle("soft", wordListOpen);
+      if (wordListOpen) {
+        $("wordSearchInput").value = "";
+        $("wordListPanel").classList.remove("hide");
+        renderWordList();
+        $("wordSearchInput").focus();
+      } else {
+        $("wordListPanel").classList.add("hide");
+      }
+    });
+
+    $("autoAudio").addEventListener("click", () => {
+      autoPlay = !autoPlay;
+      $("autoAudio").textContent = autoPlay ? "🔊 Auto: On" : "🔇 Auto: Off";
+      $("autoAudio").classList.toggle("soft", autoPlay);
+      if (autoPlay) speakCurrentWord();
+    });
+
+    $("shuffle").addEventListener("click", () => {
+      if (currentFile === null) return;
+      order = files[currentFile].words.map((_, i) => i).sort(() => Math.random() - 0.5);
+      currentIndex = 0;
+      renderCard();
+      notify("Vocabulary order shuffled");
+    });
+
+    $("known").addEventListener("click", () => {
+      if (currentFile === null) return;
+      known.add(order[currentIndex]);
+      unknown.delete(order[currentIndex]);
+      next();
+    });
+
+    $("unknown").addEventListener("click", () => {
+      if (currentFile === null) return;
+      unknown.add(order[currentIndex]);
+      known.delete(order[currentIndex]);
+      next();
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let swiping = false;
+
+    $("card").addEventListener("touchstart", (e) => {
+      if (!e.changedTouches.length) return;
+      touchStartX = e.changedTouches[0].clientX;
+      touchStartY = e.changedTouches[0].clientY;
+      swiping = false;
+    }, { passive: true });
+
+    $("card").addEventListener("touchend", (e) => {
+      if (!e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        swiping = true;
+        if (dx < 0) next();
+        else prev();
+      }
+    }, { passive: true });
+
+    $("card").addEventListener("click", () => {
+      if (swiping) {
+        swiping = false;
+        return;
+      }
+      reveal();
+    });
+
+    $("card").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        reveal();
+      }
+    });
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (currentFile === null || ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") prev();
+      if (e.key === " ") {
+        e.preventDefault();
+        reveal();
+      }
+      if (e.key.toLowerCase() === "r") speakCurrentWord();
+    });
+
+    renderFileList();
+  </script>
+</body>
+</html>
