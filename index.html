@@ -189,15 +189,16 @@
 
     .sidebar-actions {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr;
       gap: 8px;
       margin-bottom: 14px;
     }
 
     .sidebar-actions .btn {
-      padding: 8px 10px;
-      font-size: 12.5px;
+      padding: 10px 12px;
+      font-size: 13px;
       text-align: center;
+      width: 100%;
     }
 
     .icon-btn {
@@ -406,7 +407,7 @@
     }
 
     .word-list-items {
-      max-height: 220px;
+      max-height: 240px;
       overflow-y: auto;
     }
 
@@ -422,7 +423,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       border-radius: 10px;
       cursor: pointer;
       font-size: 14px;
@@ -440,6 +441,14 @@
 
     .word-list-row .w-main {
       display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .word-list-row .w-top-line {
+      display: flex;
       align-items: baseline;
       gap: 8px;
       flex-wrap: wrap;
@@ -448,12 +457,20 @@
     .word-list-row .w-idx {
       color: var(--muted);
       font-size: 12px;
-      min-width: 28px;
+      min-width: 24px;
     }
 
     .word-list-row .w-reading {
       color: var(--muted);
       font-size: 13px;
+      font-weight: 500;
+    }
+
+    .word-list-row .w-meaning {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400;
+      padding-left: 32px;
     }
 
     .word-list-row .w-right {
@@ -461,12 +478,6 @@
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
-    }
-
-    .word-list-row .w-meaning {
-      color: var(--muted);
-      font-size: 13px;
-      text-align: right;
     }
 
     .status-badge {
@@ -785,10 +796,9 @@
         </div>
         <div class="sidebar-actions">
           <button type="button" class="btn primary" id="addFilesSidebar">+ Add JSON</button>
-          <button type="button" class="btn" id="addFolder">📁 Select Folder</button>
         </div>
         <div class="file-list" id="fileList"></div>
-        <p class="hint">Please select a JSON file. Browsers cannot automatically search files or folders without permission.</p>
+        <p class="hint">Select one or more JSON files from your device or Google Drive.</p>
       </aside>
 
       <section class="panel main" id="mainPanel">
@@ -796,8 +806,8 @@
           <div>
             <div class="emoji">🗂️</div>
             <h3>Select a Vocabulary Set to Study</h3>
-            <p>Add a JSON file and select it from the list on the left to start studying with flashcards.</p>
-            <button type="button" class="btn primary" id="emptyAdd">Select JSON File</button>
+            <p>Add one or more JSON files and select one from the list on the left to start studying with flashcards.</p>
+            <button type="button" class="btn primary" id="emptyAdd">Select JSON Files</button>
           </div>
         </div>
 
@@ -858,7 +868,6 @@
 
   <div class="toast" id="toast"></div>
   <input class="file-input" id="filePicker" type="file" accept=".json,application/json" multiple />
-  <input class="file-input" id="folderPicker" type="file" accept=".json,application/json" multiple webkitdirectory />
 
   <script>
     const files = [];
@@ -897,16 +906,10 @@
       $("filePicker").click();
     }
 
-    function pickFolder() {
-      $("folderPicker").click();
-    }
-
     $("addFilesSidebar").addEventListener("click", pickFile);
     $("emptyAdd").addEventListener("click", pickFile);
-    $("addFolder").addEventListener("click", pickFolder);
 
     $("filePicker").addEventListener("change", (e) => loadFiles([...e.target.files]));
-    $("folderPicker").addEventListener("change", (e) => loadFiles([...e.target.files]));
 
     function clearSpeakingState() {
       $("speakBtn").classList.remove("speaking");
@@ -981,6 +984,10 @@
 
     async function loadFiles(list) {
       for (const f of list) {
+        if (!f.name.toLowerCase().endsWith(".json")) {
+          notify(`Skipped "${f.name}": not a .json file`);
+          continue;
+        }
         try {
           const text = await f.text();
           const data = JSON.parse(text);
@@ -992,7 +999,7 @@
             existing.size = f.size;
           } else {
             files.push({
-              name: f.webkitRelativePath || f.name,
+              name: f.name,
               shortName: f.name,
               words,
               size: f.size
@@ -1008,7 +1015,6 @@
         selectFile(0);
       }
       $("filePicker").value = "";
-      $("folderPicker").value = "";
     }
 
     function renderFileList() {
@@ -1021,7 +1027,7 @@
       files.forEach((f, i) => {
         const el = document.createElement("div");
         el.className = "file-item" + (currentFile === i ? " active" : "");
-        el.innerHTML = `<div><strong title="${esc(f.name)}">${esc(f.shortName || f.name.split("/").pop())}</strong><small>${f.words.length} words</small></div><span class="count">JSON</span>`;
+        el.innerHTML = `<div><strong title="${esc(f.name)}">${esc(f.shortName)}</strong><small>${f.words.length} words</small></div><span class="count">JSON</span>`;
         el.addEventListener("click", () => selectFile(i));
         listEl.appendChild(el);
       });
@@ -1111,19 +1117,25 @@
 
         const mainDiv = document.createElement("div");
         mainDiv.className = "w-main";
-        mainDiv.innerHTML = `
+
+        const topLine = document.createElement("div");
+        topLine.className = "w-top-line";
+        topLine.innerHTML = `
           <span class="w-idx">${pos + 1}.</span>
           <strong>${esc(w.word)}</strong>
           ${w.reading ? `<span class="w-reading">【${esc(w.reading)}】</span>` : ""}
         `;
+        mainDiv.appendChild(topLine);
+
+        if (w.meaning) {
+          const meaningDiv = document.createElement("div");
+          meaningDiv.className = "w-meaning";
+          meaningDiv.textContent = w.meaning;
+          mainDiv.appendChild(meaningDiv);
+        }
 
         const rightDiv = document.createElement("div");
         rightDiv.className = "w-right";
-
-        const meaningSpan = document.createElement("span");
-        meaningSpan.className = "w-meaning";
-        meaningSpan.textContent = w.meaning || "";
-        rightDiv.appendChild(meaningSpan);
 
         if (wordListFilter === "known" && isKnown) {
           const rmBtn = document.createElement("button");
@@ -1208,7 +1220,7 @@
       $("tag").textContent = "Word";
       $("answer").classList.add("hide");
       $("tapHint").classList.remove("hide");
-      $("setName").textContent = f.shortName || f.name;
+      $("setName").textContent = f.shortName;
       $("wordCounter").textContent = `${currentIndex + 1} / ${order.length}`;
       $("word").textContent = w.word;
       $("reading").textContent = w.reading ? `【${w.reading}】` : "";
