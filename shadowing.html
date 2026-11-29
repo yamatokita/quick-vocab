@@ -506,7 +506,7 @@
       border-radius: 20px;
       background: linear-gradient(150deg, #fcfcff, #eef0ff);
       padding: 28px 24px;
-      min-height: 320px;
+      min-height: 300px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -540,7 +540,8 @@
 
     .sentence-block {
       text-align: center;
-      padding: 12px 6px;
+      padding: 16px 6px;
+      margin: auto 0;
     }
 
     .jp-sentence {
@@ -586,14 +587,6 @@
       margin: 12px auto 0;
       max-width: 640px;
       line-height: 1.6;
-    }
-
-    .card-footer {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
     }
 
     .bottom {
@@ -693,7 +686,7 @@
     <div class="layout" id="mainLayout">
       <aside class="panel sidebar" id="sidebarPanel">
         <div class="sidebar-head">
-          <h2>📂 Sentence Sets</h2>
+          <h2>🎙️ Shadowing Sets</h2>
           <button type="button" class="icon-btn" id="closeSidebarBtn" title="Close menu">✕</button>
         </div>
         <div class="sidebar-actions">
@@ -707,7 +700,7 @@
         <div class="empty" id="emptyState">
           <div>
             <div class="emoji">🎧</div>
-            <h3>Select a BJT Sentence Set</h3>
+            <h3>Select a BJT Shadowing Set</h3>
             <p>Add one or more JSON files and select a set from the list on the left to start shadowing.</p>
             <button type="button" class="btn primary" id="emptyAdd">Select JSON Files</button>
           </div>
@@ -716,7 +709,7 @@
         <div id="studyView" class="hide">
           <div class="study-head">
             <div class="study-meta">
-              <div class="label" id="deckName">Sentence Set</div>
+              <div class="label" id="deckName">Shadowing Sets</div>
               <strong id="counter">1 / 1</strong>
             </div>
             <div class="head-actions">
@@ -764,10 +757,6 @@
               </div>
               <div class="vi-line hide" id="viLine"></div>
               <div class="note-line hide" id="noteLine"></div>
-            </div>
-
-            <div class="card-footer">
-              <button type="button" class="btn soft" id="revealViBtn">Show / Hide Meaning</button>
             </div>
           </div>
 
@@ -1135,7 +1124,6 @@
     }
 
     $("toggleViBtn").addEventListener("click", toggleMeaning);
-    $("revealViBtn").addEventListener("click", toggleMeaning);
 
     $("listBtn").addEventListener("click", () => {
       if (currentDeck === null) return;
