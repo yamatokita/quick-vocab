@@ -9,11 +9,23 @@
       --bg: #f4f6fb;
       --panel: #ffffff;
       --ink: #1e293b;
-      --muted: #718096;
+      --ink-strong: #0f172a;
+      --muted: #64748b;
       --accent: #635bff;
+      --accent-hover: #4f46e5;
       --accent2: #e9e8ff;
       --border: #e4e8f0;
       --shadow: 0 12px 36px rgba(28, 42, 75, 0.08);
+      --ok-bg: #dcfce7;
+      --ok-bg-hover: #bbf7d0;
+      --ok-ink: #15803d;
+      --ok-border: #86efac;
+      --rev-bg: #fef3c7;
+      --rev-bg-hover: #fde68a;
+      --rev-ink: #b45309;
+      --rev-border: #fcd34d;
+      --del-bg: #fee2e2;
+      --del-ink: #b91c1c;
     }
 
     * {
@@ -64,11 +76,13 @@
       place-items: center;
       font-weight: 800;
       font-size: 18px;
+      box-shadow: 0 6px 16px rgba(99, 91, 255, 0.25);
     }
 
     .brand h1 {
       font-size: 22px;
       margin: 0;
+      color: var(--ink-strong);
     }
 
     .brand p {
@@ -92,6 +106,7 @@
     .btn:hover {
       transform: translateY(-1px);
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      border-color: #cbd5e1;
     }
 
     .btn.primary {
@@ -100,10 +115,37 @@
       border-color: var(--accent);
     }
 
+    .btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
     .btn.soft {
       background: var(--accent2);
       color: var(--accent);
-      border-color: transparent;
+      border-color: #d8d6ff;
+    }
+
+    .btn.known-btn {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
+    .btn.known-btn:hover {
+      background: var(--ok-bg-hover);
+      border-color: #4ade80;
+    }
+
+    .btn.review-btn {
+      background: var(--rev-bg);
+      color: var(--rev-ink);
+      border-color: var(--rev-border);
+    }
+
+    .btn.review-btn:hover {
+      background: var(--rev-bg-hover);
+      border-color: #fbbf24;
     }
 
     .layout {
@@ -142,6 +184,20 @@
     .sidebar-head h2 {
       font-size: 15px;
       margin: 0;
+      color: var(--ink-strong);
+    }
+
+    .sidebar-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .sidebar-actions .btn {
+      padding: 8px 10px;
+      font-size: 12.5px;
+      text-align: center;
     }
 
     .icon-btn {
@@ -161,6 +217,7 @@
     .icon-btn:hover {
       background: var(--accent2);
       color: var(--accent);
+      border-color: #d8d6ff;
     }
 
     .file-list {
@@ -179,6 +236,12 @@
       border-radius: 12px;
       cursor: pointer;
       background: #ffffff;
+      transition: 0.15s;
+    }
+
+    .file-item:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
     }
 
     .file-item.active {
@@ -190,6 +253,7 @@
       font-size: 13px;
       display: block;
       word-break: break-word;
+      color: var(--ink-strong);
     }
 
     .file-item small {
@@ -198,8 +262,12 @@
     }
 
     .count {
-      font-size: 12px;
-      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent2);
+      padding: 3px 7px;
+      border-radius: 99px;
       white-space: nowrap;
     }
 
@@ -231,7 +299,7 @@
     }
 
     .empty h3 {
-      color: var(--ink);
+      color: var(--ink-strong);
       margin: 8px 0;
     }
 
@@ -250,9 +318,26 @@
       flex-wrap: wrap;
     }
 
-    .study-head .label {
+    .study-meta .label {
+      display: inline-block;
       color: var(--muted);
-      font-size: 13px;
+      font-size: 12.5px;
+      font-weight: 500;
+      background: #f1f5f9;
+      padding: 3px 9px;
+      border-radius: 99px;
+      margin-bottom: 4px;
+    }
+
+    .study-meta .counter-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .study-meta strong {
+      font-size: 16px;
+      color: var(--ink-strong);
     }
 
     .head-actions {
@@ -267,7 +352,37 @@
       border-radius: 14px;
       background: #fafaff;
       margin-bottom: 18px;
-      padding: 8px;
+      padding: 10px;
+    }
+
+    .word-filter-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .filter-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .filter-chip.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
     }
 
     .word-search-wrap {
@@ -341,10 +456,58 @@
       font-size: 13px;
     }
 
+    .word-list-row .w-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
     .word-list-row .w-meaning {
       color: var(--muted);
       font-size: 13px;
       text-align: right;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .status-badge.known {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .status-badge.review {
+      background: var(--rev-bg);
+      color: var(--rev-ink);
+    }
+
+    .remove-list-btn {
+      border: 1px solid #fecaca;
+      background: var(--del-bg);
+      color: var(--del-ink);
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: 0.15s;
+      flex-shrink: 0;
+    }
+
+    .remove-list-btn:hover {
+      background: var(--del-ink);
+      color: #ffffff;
+      border-color: var(--del-ink);
     }
 
     .progress-wrap {
@@ -358,16 +521,16 @@
     .progress {
       height: 100%;
       width: 0;
-      background: var(--accent);
+      background: linear-gradient(90deg, var(--accent), #818cf8);
       transition: width 0.25s;
     }
 
     .flashcard {
       touch-action: pan-y;
       min-height: 330px;
-      border: 1px solid #e7e8f7;
+      border: 1px solid #e0e2fa;
       border-radius: 20px;
-      background: linear-gradient(150deg, #fafaff, #f0f1ff);
+      background: linear-gradient(150deg, #fcfcff, #eef0ff);
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -385,9 +548,10 @@
       left: 18px;
       background: #ffffff;
       color: var(--accent);
+      border: 1px solid #e2e4ff;
       border-radius: 99px;
-      padding: 6px 10px;
-      font-size: 11px;
+      padding: 5px 11px;
+      font-size: 11.5px;
       font-weight: 700;
     }
 
@@ -413,6 +577,7 @@
     .speak-btn:hover {
       transform: scale(1.06);
       background: var(--accent2);
+      border-color: #d8d6ff;
     }
 
     .speak-btn.speaking {
@@ -426,11 +591,13 @@
       font-weight: 750;
       letter-spacing: 0.02em;
       margin: 15px 0;
+      color: var(--ink-strong);
     }
 
     .reading {
       font-size: 18px;
-      color: #7775bb;
+      color: #5b57c7;
+      font-weight: 600;
       margin-top: -3px;
     }
 
@@ -438,14 +605,50 @@
       font-size: 22px;
       font-weight: 700;
       margin: 15px 0 8px;
+      color: var(--accent-hover);
     }
 
     .example {
       font-size: 16px;
       line-height: 1.7;
       max-width: 620px;
-      color: #455168;
+      color: #334155;
       margin: 8px auto;
+    }
+
+    .example-sentence-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .example-speak-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid #dbe0f5;
+      background: #ffffff;
+      color: var(--accent);
+      display: inline-grid;
+      place-items: center;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      transition: 0.15s;
+      flex-shrink: 0;
+    }
+
+    .example-speak-btn:hover {
+      transform: scale(1.06);
+      background: var(--accent2);
+    }
+
+    .example-speak-btn.speaking {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
     }
 
     .example .translation {
@@ -456,7 +659,7 @@
 
     .tap-hint {
       font-size: 12px;
-      color: #a0a5b7;
+      color: #94a3b8;
       margin-top: 18px;
       display: none;
     }
@@ -466,9 +669,32 @@
       justify-content: space-between;
       gap: 10px;
       align-items: center;
-      color: var(--muted);
       font-size: 13px;
       margin-top: 18px;
+    }
+
+    .summary-stats {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-weight: 650;
+      font-size: 12px;
+    }
+
+    .stat-pill.known {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .stat-pill.review {
+      background: var(--rev-bg);
+      color: var(--rev-ink);
     }
 
     .bottom .btn {
@@ -525,7 +751,7 @@
         flex-direction: column;
         align-items: stretch;
       }
-      .bottom > div {
+      .bottom > div:last-child {
         display: flex;
         justify-content: space-between;
         gap: 8px;
@@ -547,9 +773,7 @@
         </div>
       </div>
       <div class="top-actions">
-        <button type="button" class="btn soft" id="toggleSidebarBtn" title="Toggle Vocabulary List menu">📚 Sets</button>
-        <button type="button" class="btn primary" id="addFilesTop">+ Add JSON</button>
-        <button type="button" class="btn" id="addFolder">📁 Select Folder</button>
+        <button type="button" class="btn soft" id="toggleSidebarBtn" title="Toggle Vocabulary List menu">📚 Menu: On</button>
       </div>
     </header>
 
@@ -558,6 +782,10 @@
         <div class="sidebar-head">
           <h2>📚 Vocabulary List</h2>
           <button type="button" class="icon-btn" id="closeSidebarBtn" title="Close menu">✕</button>
+        </div>
+        <div class="sidebar-actions">
+          <button type="button" class="btn primary" id="addFilesSidebar">+ Add JSON</button>
+          <button type="button" class="btn" id="addFolder">📁 Select Folder</button>
         </div>
         <div class="file-list" id="fileList"></div>
         <p class="hint">Please select a JSON file. Browsers cannot automatically search files or folders without permission.</p>
@@ -575,9 +803,11 @@
 
         <div class="study hide" id="study">
           <div class="study-head">
-            <div>
+            <div class="study-meta">
               <div class="label" id="setName">Vocabulary</div>
-              <strong id="wordCounter">1 / 1</strong>
+              <div class="counter-row">
+                <strong id="wordCounter">1 / 1</strong>
+              </div>
             </div>
             <div class="head-actions">
               <button type="button" class="btn" id="wordListBtn" title="View word list">📋 Word List</button>
@@ -587,6 +817,11 @@
           </div>
 
           <div class="word-list-panel hide" id="wordListPanel">
+            <div class="word-filter-bar" id="wordFilterBar">
+              <button type="button" class="filter-chip active" data-filter="all" id="filterAll">View All</button>
+              <button type="button" class="filter-chip" data-filter="known" id="filterKnown">Known (0)</button>
+              <button type="button" class="filter-chip" data-filter="review" id="filterReview">Review (0)</button>
+            </div>
             <div class="word-search-wrap">
               <input type="search" class="word-search" id="wordSearchInput" placeholder="🔍 Search word, reading, meaning..." autocomplete="off" />
             </div>
@@ -610,10 +845,10 @@
           </div>
 
           <div class="bottom">
-            <span id="fileSummary"></span>
+            <div class="summary-stats" id="fileSummary"></div>
             <div>
-              <button type="button" class="btn" id="known">✓ Known</button>
-              <button type="button" class="btn" id="unknown">↻ Review</button>
+              <button type="button" class="btn known-btn" id="known">✓ Known</button>
+              <button type="button" class="btn review-btn" id="unknown">↻ Review</button>
             </div>
           </div>
         </div>
@@ -632,6 +867,7 @@
     let shown = false;
     let autoPlay = false;
     let wordListOpen = false;
+    let wordListFilter = "all";
     let sidebarOpen = true;
     let order = [];
     const known = new Set();
@@ -644,6 +880,7 @@
       $("sidebarPanel").classList.toggle("collapsed", !sidebarOpen);
       $("mainLayout").classList.toggle("sidebar-collapsed", !sidebarOpen);
       $("toggleSidebarBtn").classList.toggle("soft", sidebarOpen);
+      $("toggleSidebarBtn").textContent = sidebarOpen ? "📚 Menu: On" : "📚 Menu: Off";
     }
 
     $("toggleSidebarBtn").addEventListener("click", () => setSidebarOpen(!sidebarOpen));
@@ -664,24 +901,29 @@
       $("folderPicker").click();
     }
 
-    $("addFilesTop").addEventListener("click", pickFile);
+    $("addFilesSidebar").addEventListener("click", pickFile);
     $("emptyAdd").addEventListener("click", pickFile);
     $("addFolder").addEventListener("click", pickFolder);
 
     $("filePicker").addEventListener("change", (e) => loadFiles([...e.target.files]));
     $("folderPicker").addEventListener("change", (e) => loadFiles([...e.target.files]));
 
-    function speakCurrentWord() {
-      if (currentFile === null) return;
+    function clearSpeakingState() {
+      $("speakBtn").classList.remove("speaking");
+      const exBtn = $("exampleSpeakBtn");
+      if (exBtn) exBtn.classList.remove("speaking");
+    }
+
+    function speakJapaneseText(textToSpeak, targetBtn) {
+      if (!textToSpeak) return;
       if (!("speechSynthesis" in window)) {
         notify("Browser does not support text-to-speech");
         return;
       }
-      const w = files[currentFile].words[order[currentIndex]];
-      const textToSpeak = w.reading || w.word;
-      if (!textToSpeak) return;
 
       window.speechSynthesis.cancel();
+      clearSpeakingState();
+
       const utter = new SpeechSynthesisUtterance(textToSpeak);
       utter.lang = "ja-JP";
       utter.rate = 0.95;
@@ -690,11 +932,30 @@
       const jpVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ja"));
       if (jpVoice) utter.voice = jpVoice;
 
-      const btn = $("speakBtn");
-      utter.onstart = () => btn.classList.add("speaking");
-      utter.onend = () => btn.classList.remove("speaking");
-      utter.onerror = () => btn.classList.remove("speaking");
+      utter.onstart = () => {
+        if (targetBtn) targetBtn.classList.add("speaking");
+      };
+      utter.onend = () => {
+        if (targetBtn) targetBtn.classList.remove("speaking");
+      };
+      utter.onerror = () => {
+        if (targetBtn) targetBtn.classList.remove("speaking");
+      };
       window.speechSynthesis.speak(utter);
+    }
+
+    function speakCurrentWord() {
+      if (currentFile === null) return;
+      const w = files[currentFile].words[order[currentIndex]];
+      const textToSpeak = w.reading || w.word;
+      speakJapaneseText(textToSpeak, $("speakBtn"));
+    }
+
+    function speakCurrentExample(btnEl) {
+      if (currentFile === null) return;
+      const w = files[currentFile].words[order[currentIndex]];
+      if (!w.example) return;
+      speakJapaneseText(w.example, btnEl || $("exampleSpeakBtn"));
     }
 
     if ("speechSynthesis" in window) {
@@ -766,6 +1027,41 @@
       });
     }
 
+    function setWordListFilter(filterName) {
+      wordListFilter = filterName;
+      document.querySelectorAll("#wordFilterBar .filter-chip").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filter === filterName);
+      });
+      if (wordListOpen) renderWordList();
+    }
+
+    function updateFilterCounts() {
+      const total = currentFile === null ? 0 : files[currentFile].words.length;
+      $("filterAll").textContent = `View All (${total})`;
+      $("filterKnown").textContent = `Known (${known.size})`;
+      $("filterReview").textContent = `Review (${unknown.size})`;
+    }
+
+    function renderSummaryStats() {
+      $("fileSummary").innerHTML = `
+        <span class="stat-pill known">✓ ${known.size} known</span>
+        <span class="stat-pill review">↻ ${unknown.size} to review</span>
+      `;
+    }
+
+    function removeWordFromList(wordIdx, listType) {
+      if (listType === "known") {
+        known.delete(wordIdx);
+        notify("Removed from Known list");
+      } else if (listType === "review") {
+        unknown.delete(wordIdx);
+        notify("Removed from Review list");
+      }
+      renderSummaryStats();
+      updateFilterCounts();
+      if (wordListOpen) renderWordList();
+    }
+
     function selectFile(i) {
       currentFile = i;
       currentIndex = 0;
@@ -773,6 +1069,10 @@
       known.clear();
       unknown.clear();
       wordListOpen = false;
+      wordListFilter = "all";
+      document.querySelectorAll("#wordFilterBar .filter-chip").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.filter === "all");
+      });
       $("wordSearchInput").value = "";
       $("wordListPanel").classList.add("hide");
       $("wordListBtn").classList.remove("soft");
@@ -784,6 +1084,8 @@
 
     function renderWordList() {
       if (currentFile === null) return;
+      updateFilterCounts();
+
       const itemsContainer = $("wordListItems");
       const f = files[currentFile];
       const q = $("wordSearchInput").value.trim().toLowerCase();
@@ -791,6 +1093,12 @@
 
       let matchedCount = 0;
       order.forEach((wordIdx, pos) => {
+        const isKnown = known.has(wordIdx);
+        const isReview = unknown.has(wordIdx);
+
+        if (wordListFilter === "known" && !isKnown) return;
+        if (wordListFilter === "review" && !isReview) return;
+
         const w = f.words[wordIdx];
         if (q) {
           const hay = `${pos + 1} ${w.word} ${w.reading} ${w.meaning}`.toLowerCase();
@@ -800,14 +1108,60 @@
 
         const row = document.createElement("div");
         row.className = "word-list-row" + (pos === currentIndex ? " active" : "");
-        row.innerHTML = `
-          <div class="w-main">
-            <span class="w-idx">${pos + 1}.</span>
-            <strong>${esc(w.word)}</strong>
-            ${w.reading ? `<span class="w-reading">【${esc(w.reading)}】</span>` : ""}
-          </div>
-          <span class="w-meaning">${esc(w.meaning || "")}</span>
+
+        const mainDiv = document.createElement("div");
+        mainDiv.className = "w-main";
+        mainDiv.innerHTML = `
+          <span class="w-idx">${pos + 1}.</span>
+          <strong>${esc(w.word)}</strong>
+          ${w.reading ? `<span class="w-reading">【${esc(w.reading)}】</span>` : ""}
         `;
+
+        const rightDiv = document.createElement("div");
+        rightDiv.className = "w-right";
+
+        const meaningSpan = document.createElement("span");
+        meaningSpan.className = "w-meaning";
+        meaningSpan.textContent = w.meaning || "";
+        rightDiv.appendChild(meaningSpan);
+
+        if (wordListFilter === "known" && isKnown) {
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "remove-list-btn";
+          rmBtn.title = "Remove from Known";
+          rmBtn.textContent = "✕";
+          rmBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            removeWordFromList(wordIdx, "known");
+          });
+          rightDiv.appendChild(rmBtn);
+        } else if (wordListFilter === "review" && isReview) {
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "remove-list-btn";
+          rmBtn.title = "Remove from Review";
+          rmBtn.textContent = "✕";
+          rmBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            removeWordFromList(wordIdx, "review");
+          });
+          rightDiv.appendChild(rmBtn);
+        } else if (isKnown) {
+          const badge = document.createElement("span");
+          badge.className = "status-badge known";
+          badge.textContent = "Known";
+          rightDiv.appendChild(badge);
+        } else if (isReview) {
+          const badge = document.createElement("span");
+          badge.className = "status-badge review";
+          badge.textContent = "Review";
+          rightDiv.appendChild(badge);
+        }
+
+        row.appendChild(mainDiv);
+        row.appendChild(rightDiv);
+
         row.addEventListener("click", () => {
           currentIndex = pos;
           wordListOpen = false;
@@ -819,11 +1173,17 @@
       });
 
       if (!matchedCount) {
-        itemsContainer.innerHTML = '<div class="word-list-empty">No matching words found</div>';
+        const emptyMsg =
+          wordListFilter === "known"
+            ? "No words in Known list yet"
+            : wordListFilter === "review"
+            ? "No words in Review list yet"
+            : "No matching words found";
+        itemsContainer.innerHTML = `<div class="word-list-empty">${emptyMsg}</div>`;
         return;
       }
 
-      if (!q) {
+      if (!q && wordListFilter === "all") {
         const activeRow = itemsContainer.querySelector(".word-list-row.active");
         if (activeRow) {
           activeRow.scrollIntoView({ block: "nearest" });
@@ -831,15 +1191,21 @@
       }
     }
 
+    document.querySelectorAll("#wordFilterBar .filter-chip").forEach((btn) => {
+      btn.addEventListener("click", () => setWordListFilter(btn.dataset.filter));
+    });
+
     $("wordSearchInput").addEventListener("input", () => {
       if (wordListOpen) renderWordList();
     });
 
     function renderCard() {
       if (currentFile === null) return;
+      clearSpeakingState();
       const f = files[currentFile];
       const w = f.words[order[currentIndex]];
       shown = false;
+      $("tag").textContent = "Word";
       $("answer").classList.add("hide");
       $("tapHint").classList.remove("hide");
       $("setName").textContent = f.shortName || f.name;
@@ -848,13 +1214,40 @@
       $("reading").textContent = w.reading ? `【${w.reading}】` : "";
       $("meaning").textContent = w.meaning || "No meaning registered";
 
-      let ex = "";
-      if (w.example) ex += `<div>${esc(w.example)}</div>`;
-      if (w.exampleTranslation) ex += `<div class="translation">${esc(w.exampleTranslation)}</div>`;
-      $("example").innerHTML = ex;
+      const exampleEl = $("example");
+      exampleEl.innerHTML = "";
+      if (w.example) {
+        const row = document.createElement("div");
+        row.className = "example-sentence-row";
+
+        const sentenceSpan = document.createElement("span");
+        sentenceSpan.textContent = w.example;
+
+        const exSpeakBtn = document.createElement("button");
+        exSpeakBtn.type = "button";
+        exSpeakBtn.className = "example-speak-btn";
+        exSpeakBtn.id = "exampleSpeakBtn";
+        exSpeakBtn.title = "Pronounce example sentence";
+        exSpeakBtn.textContent = "🔊";
+        exSpeakBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          speakCurrentExample(exSpeakBtn);
+        });
+
+        row.appendChild(sentenceSpan);
+        row.appendChild(exSpeakBtn);
+        exampleEl.appendChild(row);
+      }
+      if (w.exampleTranslation) {
+        const tr = document.createElement("div");
+        tr.className = "translation";
+        tr.textContent = w.exampleTranslation;
+        exampleEl.appendChild(tr);
+      }
 
       $("progress").style.width = ((currentIndex + 1) / order.length) * 100 + "%";
-      $("fileSummary").textContent = `${known.size} known · ${unknown.size} to review`;
+      renderSummaryStats();
+      updateFilterCounts();
 
       if (wordListOpen) renderWordList();
       if (autoPlay) speakCurrentWord();
@@ -864,10 +1257,12 @@
       if (currentFile === null) return;
       if (shown) {
         shown = false;
+        $("tag").textContent = "Word";
         $("answer").classList.add("hide");
         $("tapHint").classList.remove("hide");
       } else {
         shown = true;
+        $("tag").textContent = "Meaning & Example";
         $("answer").classList.remove("hide");
         $("tapHint").classList.add("hide");
       }
@@ -921,15 +1316,19 @@
 
     $("known").addEventListener("click", () => {
       if (currentFile === null) return;
-      known.add(order[currentIndex]);
-      unknown.delete(order[currentIndex]);
+      const wordIdx = order[currentIndex];
+      known.add(wordIdx);
+      unknown.delete(wordIdx);
+      notify("Added to Known list");
       next();
     });
 
     $("unknown").addEventListener("click", () => {
       if (currentFile === null) return;
-      unknown.add(order[currentIndex]);
-      known.delete(order[currentIndex]);
+      const wordIdx = order[currentIndex];
+      unknown.add(wordIdx);
+      known.delete(wordIdx);
+      notify("Added to Review list");
       next();
     });
 
