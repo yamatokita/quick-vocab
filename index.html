@@ -51,6 +51,7 @@
       align-items: center;
       gap: 14px;
       margin-bottom: 24px;
+      flex-wrap: wrap;
     }
 
     .top-actions {
@@ -101,6 +102,10 @@
       cursor: pointer;
       transition: 0.15s;
       font-size: 14px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .btn:hover {
@@ -197,7 +202,7 @@
     .sidebar-actions .btn {
       padding: 10px 12px;
       font-size: 13px;
-      text-align: center;
+      justify-content: center;
       width: 100%;
     }
 
@@ -785,6 +790,7 @@
       </div>
       <div class="top-actions">
         <button type="button" class="btn soft" id="toggleSidebarBtn" title="Toggle Vocabulary List menu">📚 Menu: On</button>
+        <a class="btn" href="./shadowing.html">🎧 BJT Shadowing</a>
       </div>
     </header>
 
@@ -908,7 +914,6 @@
 
     $("addFilesSidebar").addEventListener("click", pickFile);
     $("emptyAdd").addEventListener("click", pickFile);
-
     $("filePicker").addEventListener("change", (e) => loadFiles([...e.target.files]));
 
     function clearSpeakingState() {
