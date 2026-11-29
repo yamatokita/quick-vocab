@@ -715,6 +715,7 @@
             <div class="head-actions">
               <button type="button" class="btn" id="listBtn">📋 Sentence List</button>
               <button type="button" class="btn" id="toggleTextBtn">👁️ Japanese: Show</button>
+              <button type="button" class="btn" id="toggleReadingBtn">📖 Hira: Show</button>
               <button type="button" class="btn" id="toggleViBtn">🌐 Meaning: Hide</button>
             </div>
           </div>
@@ -780,6 +781,7 @@
     let currentDeck = null;
     let currentIndex = 0;
     let hideJpText = false;
+    let hideReading = false;
     let showVi = false;
     let loopEnabled = false;
     let listOpen = false;
@@ -1009,6 +1011,12 @@
       }
     }
 
+    function syncReadingVisibility(hasReading) {
+      $("readingLine").classList.toggle("hide", hideReading || !hasReading);
+      $("toggleReadingBtn").textContent = hideReading ? "📖 Hira: Hide" : "📖 Hira: Show";
+      $("toggleReadingBtn").classList.toggle("soft", hideReading);
+    }
+
     function renderSentence() {
       if (currentDeck === null) return;
       const deck = decks[currentDeck];
@@ -1024,6 +1032,7 @@
       $("readingLine").textContent = item.reading ? `【${item.reading}】` : "";
       $("jpTextWrap").classList.toggle("hide", hideJpText);
       $("hiddenHint").classList.toggle("hide", !hideJpText);
+      syncReadingVisibility(Boolean(item.reading));
 
       $("viLine").textContent = item.meaning || "No meaning provided";
       $("viLine").classList.toggle("hide", !showVi);
@@ -1109,6 +1118,12 @@
       $("toggleTextBtn").classList.toggle("soft", hideJpText);
       $("jpTextWrap").classList.toggle("hide", hideJpText);
       $("hiddenHint").classList.toggle("hide", !hideJpText);
+    });
+
+    $("toggleReadingBtn").addEventListener("click", () => {
+      hideReading = !hideReading;
+      const hasReading = currentDeck !== null && Boolean(decks[currentDeck].items[currentIndex].reading);
+      syncReadingVisibility(hasReading);
     });
 
     function toggleMeaning() {
