@@ -129,6 +129,12 @@
       border-color: #d8d6ff;
     }
 
+    .btn.active-listen {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
     .btn.known-btn {
       background: var(--ok-bg);
       color: var(--ok-ink);
@@ -538,6 +544,12 @@
       flex-wrap: wrap;
     }
 
+    .btn.speaking {
+      background: var(--accent-hover);
+      color: #ffffff;
+      box-shadow: 0 0 0 3px var(--accent2);
+    }
+
     .sentence-block {
       text-align: center;
       padding: 16px 6px;
@@ -738,7 +750,7 @@
             <div class="card-top">
               <span class="scene-tag" id="sceneTag">Business</span>
               <div class="shadow-controls">
-                <button type="button" class="btn primary" id="speakBtn">🔊 Listen</button>
+                <button type="button" class="btn" id="listenBtn" title="Auto-play all sentences in JSON order: sentence (JP) -> meaning (VI)">🔊 Listen: Off</button>
                 <button type="button" class="btn" id="loopBtn">🔁 Loop: Off</button>
                 <select class="rate-select" id="rateSelect" title="Shadowing speed">
                   <option value="0.8">0.8x</option>
@@ -754,7 +766,7 @@
                 <div class="reading-line" id="readingLine"></div>
               </div>
               <div class="hidden-placeholder hide" id="hiddenHint">
-                Japanese text is hidden. Tap <strong>🔊 Listen</strong> to shadow by audio, or toggle <strong>👁️ Japanese: Show</strong> to check.
+                Japanese text is hidden. Tap <strong>🔊 Listen: On</strong> to shadow by audio, or toggle <strong>👁️ Japanese: Show</strong> to check.
               </div>
               <div class="vi-line hide" id="viLine"></div>
               <div class="note-line hide" id="noteLine"></div>
@@ -774,7 +786,7 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <input class="file-input" id="filePicker" type="file" accept=".json,application/json" multiple />
+  <input class="file-input" id="filePicker" type="file" accept=".json,application/json,text/plain,*/*" multiple />
 
   <script>
     const decks = [];
@@ -784,6 +796,8 @@
     let hideReading = false;
     let showVi = false;
     let loopEnabled = false;
+    let listenActive = false;
+    let listenRunId = 0;
     let listOpen = false;
     let listFilter = "all";
     let sidebarOpen = true;
@@ -795,6 +809,7 @@
 
     function notify(msg) {
       const t = $("toast");
+      if (!t) return;
       t.textContent = msg;
       t.classList.add("show");
       setTimeout(() => t.classList.remove("show"), 1800);
@@ -810,11 +825,279 @@
       }[c]));
     }
 
+    function pickFiles() {
+      const picker = $("filePicker");
+      if (!picker) return;
+      try {
+        picker.value = "";
+        picker.click();
+      } catch (err) {
+        notify("Cannot open file picker in this browser mode");
+      }
+    }
+
+    function updateListenButton() {
+      const btn = $("listenBtn");
+      if (!btn) return;
+      btn.textContent = listenActive ? "⏹ Listen: On" : "🔊 Listen: Off";
+      btn.classList.toggle("active-listen", listenActive);
+    }
+
+    function stopListen(showToast = false) {
+      if (!listenActive && listenRunId === 0) return;
+      listenActive = false;
+      listenRunId += 1;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      updateListenButton();
+      if (showToast) notify("Stopped listening");
+    }
+
     function stopSpeech() {
+      stopListen(false);
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     }
+
+    function scoreVoice(voice, preferFemale = true) {
+      const name = String(voice?.name || "").toLowerCase();
+      const uri = String(voice?.voiceURI || "").toLowerCase();
+      const combined = `${name} ${uri}`;
+
+      const femaleHints = [
+        "female", "woman", "girl",
+        "hoaimy", "hoai my", "hoài my",
+        "linh", "mai", "lan", "ngoc", "ngọc",
+        "thu", "thảo", "thao", "hương", "huong",
+        "hoa", "nhi", "vy", "minh anh", "google tiếng việt"
+      ];
+      const maleHints = [
+        "male", "man", "boy",
+        "namminh", "nam minh", "nam",
+        "minh", "duc", "đức", "huy", "khoa",
+        "tuan", "tuấn", "quang", "hoang", "hoàng"
+      ];
+
+      let score = 0;
+      if (combined.includes("natural") || combined.includes("online") || combined.includes("google")) score += 6;
+      if (voice?.localService) score += 2;
+      if (voice?.default) score += 1;
+
+      if (preferFemale) {
+        if (femaleHints.some((k) => combined.includes(k))) score += 25;
+        if (maleHints.some((k) => combined.includes(k))) score -= 20;
+      }
+      return score;
+    }
+
+    function findVoiceByLang(langPrefix, preferFemale = false) {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const lower = String(langPrefix || "").toLowerCase();
+
+      const matched = voices.filter(
+        (v) => v.lang && (v.lang.toLowerCase() === lower || v.lang.toLowerCase().startsWith(lower))
+      );
+      if (!matched.length) return null;
+
+      matched.sort((a, b) => {
+        const aExact = a.lang.toLowerCase() === lower ? 5 : 0;
+        const bExact = b.lang.toLowerCase() === lower ? 5 : 0;
+        return (scoreVoice(b, preferFemale) + bExact) - (scoreVoice(a, preferFemale) + aExact);
+      });
+
+      return matched[0];
+    }
+
+    function hasJapaneseChars(text) {
+      return /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(String(text || ""));
+    }
+
+    function splitMeaningParts(rawMeaning) {
+      const text = String(rawMeaning || "").trim();
+      if (!text) return { jpMeaning: "", viMeaning: "" };
+
+      if (hasJapaneseChars(text)) {
+        const lines = text
+          .split(/\r?\n+|\/+|;|；|\|/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const jpParts = [];
+        const otherParts = [];
+
+        for (const part of lines) {
+          if (hasJapaneseChars(part)) jpParts.push(part);
+          else otherParts.push(part);
+        }
+
+        if (otherParts.length > 0) {
+          return {
+            jpMeaning: jpParts.join("、"),
+            viMeaning: otherParts.join(", ")
+          };
+        }
+
+        const match = text.match(/^([\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\s、・ー]+?)\s*(?:[-–—:|（(]+)\s*(.+?)\s*[）)]*$/);
+        if (match && hasJapaneseChars(match[1]) && !hasJapaneseChars(match[2])) {
+          return {
+            jpMeaning: match[1].trim(),
+            viMeaning: match[2].trim()
+          };
+        }
+
+        return { jpMeaning: text, viMeaning: "" };
+      }
+
+      return { jpMeaning: "", viMeaning: text };
+    }
+
+    function sleepInterruptible(ms, runId) {
+      return new Promise((resolve) => {
+        if (!listenActive || runId !== listenRunId) {
+          resolve(false);
+          return;
+        }
+        const timer = setTimeout(() => {
+          clearInterval(checkStop);
+          resolve(listenActive && runId === listenRunId);
+        }, ms);
+        const checkStop = setInterval(() => {
+          if (!listenActive || runId !== listenRunId) {
+            clearTimeout(timer);
+            clearInterval(checkStop);
+            resolve(false);
+          }
+        }, 80);
+      });
+    }
+
+    function speakUtteranceAsync(text, lang, rate, runId, preferFemale = false) {
+      return new Promise((resolve) => {
+        const clean = String(text || "").trim();
+        if (!clean || !listenActive || runId !== listenRunId) {
+          resolve(false);
+          return;
+        }
+        if (!("speechSynthesis" in window)) {
+          resolve(false);
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = lang;
+        utter.rate = rate;
+        const voice = findVoiceByLang(lang, preferFemale);
+        if (voice) utter.voice = voice;
+
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(watchdog);
+          resolve(ok);
+        };
+
+        const estimatedMs = Math.max(2500, clean.length * 220 + 1500);
+        const watchdog = setTimeout(() => {
+          window.speechSynthesis.cancel();
+          finish(listenActive && runId === listenRunId);
+        }, estimatedMs);
+
+        utter.onend = () => finish(listenActive && runId === listenRunId);
+        utter.onerror = () => finish(listenActive && runId === listenRunId);
+
+        try {
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          finish(false);
+        }
+      });
+    }
+
+    async function runListenLoop(runId) {
+      while (listenActive && runId === listenRunId && currentDeck !== null) {
+        const deck = decks[currentDeck];
+        if (!deck || !deck.items.length) break;
+
+        renderSentence();
+        const item = deck.items[currentIndex];
+        const jpRate = parseFloat($("rateSelect").value) || 0.95;
+
+        // 1. Đọc câu tiếng Nhật (sentence)
+        if (item.sentence) {
+          const okSentence = await speakUtteranceAsync(item.sentence, "ja-JP", jpRate, runId, false);
+          if (!okSentence || !listenActive || runId !== listenRunId) break;
+
+          const pauseAfterSentence = await sleepInterruptible(350, runId);
+          if (!pauseAfterSentence) break;
+        }
+
+        // 2. Đọc nghĩa (meaning): phần tiếng Nhật nếu có -> phần tiếng Việt
+        if (item.meaning) {
+          const { jpMeaning, viMeaning } = splitMeaningParts(item.meaning);
+          if (jpMeaning) {
+            const okJpMeaning = await speakUtteranceAsync(jpMeaning, "ja-JP", jpRate, runId, false);
+            if (!okJpMeaning || !listenActive || runId !== listenRunId) break;
+
+            if (viMeaning) {
+              const pauseParts = await sleepInterruptible(250, runId);
+              if (!pauseParts) break;
+            }
+          }
+          if (viMeaning) {
+            const okViMeaning = await speakUtteranceAsync(viMeaning, "vi-VN", 1.0, runId, true);
+            if (!okViMeaning || !listenActive || runId !== listenRunId) break;
+          }
+        }
+
+        const pauseBetweenItems = await sleepInterruptible(600, runId);
+        if (!pauseBetweenItems) break;
+
+        if (loopEnabled) {
+          // Lặp lại câu hiện tại nếu Loop đang bật
+          continue;
+        }
+
+        if (currentIndex + 1 >= deck.items.length) {
+          stopListen(false);
+          notify("Finished listening to all sentences");
+          break;
+        }
+        currentIndex += 1;
+      }
+
+      if (runId === listenRunId && listenActive) {
+        stopListen(false);
+      }
+    }
+
+    function toggleListen() {
+      if (currentDeck === null) return;
+      if (!("speechSynthesis" in window)) {
+        notify("Browser does not support text-to-speech");
+        return;
+      }
+      if (listenActive) {
+        stopListen(true);
+      } else {
+        listenActive = true;
+        listenRunId += 1;
+        updateListenButton();
+        notify("Listening: On");
+        runListenLoop(listenRunId);
+      }
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    window.addEventListener("beforeunload", () => stopListen(false));
 
     function normalizeItem(raw) {
       if (typeof raw === "string") {
@@ -824,12 +1107,13 @@
         scene: raw.scene ?? raw.context ?? raw.category ?? raw.situation ?? "Business",
         sentence: raw.sentence ?? raw.japanese ?? raw.text ?? raw.phrase ?? raw.word ?? "",
         reading: raw.reading ?? raw.kana ?? raw.hiragana ?? "",
-        meaning: raw.meaning ?? raw.translation ?? raw.vn ?? "",
+        meaning: raw.meaning ?? raw.translation ?? raw.vn ?? raw.vietnamese ?? raw["Ý nghĩa tiếng Việt"] ?? "",
         note: raw.note ?? raw.nuance ?? raw.comment ?? ""
       };
     }
 
     async function loadJsonFiles(fileList) {
+      if (!fileList || !fileList.length) return;
       for (const f of fileList) {
         if (!f.name.toLowerCase().endsWith(".json")) {
           notify(`Skipped "${f.name}": not a .json file`);
@@ -902,34 +1186,6 @@
       $("studyView").classList.remove("hide");
       renderDeckList();
       renderSentence();
-    }
-
-    function speakCurrentSentence() {
-      if (currentDeck === null) return;
-      const item = decks[currentDeck].items[currentIndex];
-      const textToSpeak = item.sentence;
-      if (!textToSpeak) return;
-      if (!("speechSynthesis" in window)) {
-        notify("Browser does not support text-to-speech");
-        return;
-      }
-
-      stopSpeech();
-      const utter = new SpeechSynthesisUtterance(textToSpeak);
-      utter.lang = "ja-JP";
-      utter.rate = parseFloat($("rateSelect").value) || 0.95;
-      const voices = window.speechSynthesis.getVoices();
-      const jpVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ja"));
-      if (jpVoice) utter.voice = jpVoice;
-
-      utter.onend = () => {
-        if (loopEnabled) {
-          setTimeout(() => {
-            if (loopEnabled) speakCurrentSentence();
-          }, 550);
-        }
-      };
-      window.speechSynthesis.speak(utter);
     }
 
     function getKey(idx) {
@@ -1058,74 +1314,6 @@
       renderSentence();
     }
 
-    let touchStartX = 0;
-    let touchStartY = 0;
-
-    $("shadowCard").addEventListener("touchstart", (e) => {
-      if (!e.changedTouches.length) return;
-      touchStartX = e.changedTouches[0].clientX;
-      touchStartY = e.changedTouches[0].clientY;
-    }, { passive: true });
-
-    $("shadowCard").addEventListener("touchend", (e) => {
-      if (!e.changedTouches.length) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-        if (dx < 0) moveSentence(1);
-        else moveSentence(-1);
-      }
-    }, { passive: true });
-
-    window.addEventListener("keydown", (e) => {
-      if (currentDeck === null || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
-      if (e.key === "ArrowRight") moveSentence(1);
-      if (e.key === "ArrowLeft") moveSentence(-1);
-    });
-
-    $("toggleSidebarBtn").addEventListener("click", () => {
-      sidebarOpen = !sidebarOpen;
-      $("sidebarPanel").classList.toggle("collapsed", !sidebarOpen);
-      $("mainLayout").classList.toggle("sidebar-collapsed", !sidebarOpen);
-      $("toggleSidebarBtn").classList.toggle("soft", sidebarOpen);
-      $("toggleSidebarBtn").textContent = sidebarOpen ? "📚 Menu: On" : "📚 Menu: Off";
-    });
-    $("closeSidebarBtn").addEventListener("click", () => {
-      sidebarOpen = false;
-      $("sidebarPanel").classList.add("collapsed");
-      $("mainLayout").classList.add("sidebar-collapsed");
-      $("toggleSidebarBtn").classList.remove("soft");
-      $("toggleSidebarBtn").textContent = "📚 Menu: Off";
-    });
-
-    const pickFiles = () => $("filePicker").click();
-    $("addFilesSidebar").addEventListener("click", pickFiles);
-    $("emptyAdd").addEventListener("click", pickFiles);
-    $("filePicker").addEventListener("change", (e) => loadJsonFiles([...e.target.files]));
-
-    $("speakBtn").addEventListener("click", speakCurrentSentence);
-    $("loopBtn").addEventListener("click", () => {
-      loopEnabled = !loopEnabled;
-      $("loopBtn").textContent = loopEnabled ? "🔁 Loop: On" : "🔁 Loop: Off";
-      $("loopBtn").classList.toggle("soft", loopEnabled);
-      if (loopEnabled) speakCurrentSentence();
-      else stopSpeech();
-    });
-
-    $("toggleTextBtn").addEventListener("click", () => {
-      hideJpText = !hideJpText;
-      $("toggleTextBtn").textContent = hideJpText ? "👁️ Japanese: Hide" : "👁️ Japanese: Show";
-      $("toggleTextBtn").classList.toggle("soft", hideJpText);
-      $("jpTextWrap").classList.toggle("hide", hideJpText);
-      $("hiddenHint").classList.toggle("hide", !hideJpText);
-    });
-
-    $("toggleReadingBtn").addEventListener("click", () => {
-      hideReading = !hideReading;
-      const hasReading = currentDeck !== null && Boolean(decks[currentDeck].items[currentIndex].reading);
-      syncReadingVisibility(hasReading);
-    });
-
     function toggleMeaning() {
       if (currentDeck === null) return;
       const item = decks[currentDeck].items[currentIndex];
@@ -1138,54 +1326,126 @@
       }
     }
 
-    $("toggleViBtn").addEventListener("click", toggleMeaning);
+    function bindEvents() {
+      let touchStartX = 0;
+      let touchStartY = 0;
 
-    $("listBtn").addEventListener("click", () => {
-      if (currentDeck === null) return;
-      listOpen = !listOpen;
-      $("listBtn").classList.toggle("soft", listOpen);
-      $("listPanel").classList.toggle("hide", !listOpen);
-      if (listOpen) {
-        $("searchInput").value = "";
-        renderSentenceList();
-        $("searchInput").focus();
-      }
-    });
+      $("shadowCard")?.addEventListener("touchstart", (e) => {
+        if (!e.changedTouches.length) return;
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
 
-    document.querySelectorAll("#filterBar .filter-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        listFilter = chip.dataset.filter;
-        document.querySelectorAll("#filterBar .filter-chip").forEach((c) => {
-          c.classList.toggle("active", c.dataset.filter === listFilter);
-        });
-        renderSentenceList();
+      $("shadowCard")?.addEventListener("touchend", (e) => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          if (dx < 0) moveSentence(1);
+          else moveSentence(-1);
+        }
+      }, { passive: true });
+
+      window.addEventListener("keydown", (e) => {
+        if (currentDeck === null || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+        if (e.key === "ArrowRight") moveSentence(1);
+        if (e.key === "ArrowLeft") moveSentence(-1);
       });
-    });
 
-    $("searchInput").addEventListener("input", () => {
-      if (listOpen) renderSentenceList();
-    });
+      $("toggleSidebarBtn")?.addEventListener("click", () => {
+        sidebarOpen = !sidebarOpen;
+        $("sidebarPanel").classList.toggle("collapsed", !sidebarOpen);
+        $("mainLayout").classList.toggle("sidebar-collapsed", !sidebarOpen);
+        $("toggleSidebarBtn").classList.toggle("soft", sidebarOpen);
+        $("toggleSidebarBtn").textContent = sidebarOpen ? "📚 Menu: On" : "📚 Menu: Off";
+      });
 
-    $("markKnown").addEventListener("click", () => {
-      if (currentDeck === null) return;
-      const k = getKey(currentIndex);
-      knownSet.add(k);
-      reviewSet.delete(k);
-      updateStats();
-      notify("Marked as Mastered");
-      moveSentence(1);
-    });
+      $("closeSidebarBtn")?.addEventListener("click", () => {
+        sidebarOpen = false;
+        $("sidebarPanel").classList.add("collapsed");
+        $("mainLayout").classList.add("sidebar-collapsed");
+        $("toggleSidebarBtn").classList.remove("soft");
+        $("toggleSidebarBtn").textContent = "📚 Menu: Off";
+      });
 
-    $("markReview").addEventListener("click", () => {
-      if (currentDeck === null) return;
-      const k = getKey(currentIndex);
-      reviewSet.add(k);
-      knownSet.delete(k);
-      updateStats();
-      notify("Added to Practice list");
-      moveSentence(1);
-    });
+      $("addFilesSidebar")?.addEventListener("click", pickFiles);
+      $("emptyAdd")?.addEventListener("click", pickFiles);
+      $("filePicker")?.addEventListener("change", (e) => loadJsonFiles([...(e.target.files || [])]));
 
+      $("listenBtn")?.addEventListener("click", toggleListen);
+      $("loopBtn")?.addEventListener("click", () => {
+        loopEnabled = !loopEnabled;
+        $("loopBtn").textContent = loopEnabled ? "🔁 Loop: On" : "🔁 Loop: Off";
+        $("loopBtn").classList.toggle("soft", loopEnabled);
+        if (loopEnabled && !listenActive && currentDeck !== null) {
+          toggleListen();
+        }
+      });
+
+      $("toggleTextBtn")?.addEventListener("click", () => {
+        hideJpText = !hideJpText;
+        $("toggleTextBtn").textContent = hideJpText ? "👁️ Japanese: Hide" : "👁️ Japanese: Show";
+        $("toggleTextBtn").classList.toggle("soft", hideJpText);
+        $("jpTextWrap").classList.toggle("hide", hideJpText);
+        $("hiddenHint").classList.toggle("hide", !hideJpText);
+      });
+
+      $("toggleReadingBtn")?.addEventListener("click", () => {
+        hideReading = !hideReading;
+        const hasReading = currentDeck !== null && Boolean(decks[currentDeck].items[currentIndex].reading);
+        syncReadingVisibility(hasReading);
+      });
+
+      $("toggleViBtn")?.addEventListener("click", toggleMeaning);
+
+      $("listBtn")?.addEventListener("click", () => {
+        if (currentDeck === null) return;
+        listOpen = !listOpen;
+        $("listBtn").classList.toggle("soft", listOpen);
+        $("listPanel").classList.toggle("hide", !listOpen);
+        if (listOpen) {
+          $("searchInput").value = "";
+          renderSentenceList();
+          $("searchInput").focus();
+        }
+      });
+
+      document.querySelectorAll("#filterBar .filter-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          listFilter = chip.dataset.filter;
+          document.querySelectorAll("#filterBar .filter-chip").forEach((c) => {
+            c.classList.toggle("active", c.dataset.filter === listFilter);
+          });
+          renderSentenceList();
+        });
+      });
+
+      $("searchInput")?.addEventListener("input", () => {
+        if (listOpen) renderSentenceList();
+      });
+
+      $("markKnown")?.addEventListener("click", () => {
+        if (currentDeck === null) return;
+        const k = getKey(currentIndex);
+        knownSet.add(k);
+        reviewSet.delete(k);
+        updateStats();
+        notify("Marked as Mastered");
+        moveSentence(1);
+      });
+
+      $("markReview")?.addEventListener("click", () => {
+        if (currentDeck === null) return;
+        const k = getKey(currentIndex);
+        reviewSet.add(k);
+        knownSet.delete(k);
+        updateStats();
+        notify("Added to Practice list");
+        moveSentence(1);
+      });
+    }
+
+    bindEvents();
     renderDeckList();
   </script>
 </body>
