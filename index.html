@@ -137,6 +137,17 @@
       border-color: var(--ok-border);
     }
 
+    .rate-select {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 9px 11px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
     .btn.known-btn {
       background: var(--ok-bg);
       color: var(--ok-ink);
@@ -833,6 +844,13 @@
             </div>
             <div class="head-actions">
               <button type="button" class="btn" id="listenAllBtn" title="Listen to all words in sequence (word -> meaning -> example)">🎧 Listen All: Off</button>
+              <select class="rate-select" id="rateSelect" title="Reading speed">
+                <option value="0.8">0.8x</option>
+                <option value="0.95">0.95x</option>
+                <option value="1.1">1.1x</option>
+                <option value="1.12" selected>1.12x</option>
+                <option value="1.25">1.25x</option>
+              </select>
               <button type="button" class="btn" id="wordListBtn" title="View word list">📋 Word List</button>
               <button type="button" class="btn" id="autoAudio" title="Toggle auto-pronounce">🔇 Auto: Off</button>
               <button type="button" class="btn soft" id="shuffle">🔀 Shuffle</button>
@@ -890,6 +908,7 @@
     let autoPlay = false;
     let listenAllActive = false;
     let listenAllRunId = 0;
+    let singleSpeakSeq = 0;
     let wordListOpen = false;
     let wordListFilter = "all";
     let sidebarOpen = true;
@@ -898,6 +917,11 @@
     const unknown = new Set();
 
     const $ = (id) => document.getElementById(id);
+
+    function getSpeechRate() {
+      const val = parseFloat($("rateSelect")?.value);
+      return Number.isFinite(val) && val > 0 ? val : 1.12;
+    }
 
     function setSidebarOpen(open) {
       sidebarOpen = open;
@@ -927,9 +951,45 @@
     }
 
     function clearSpeakingState() {
-      $("speakBtn").classList.remove("speaking");
+      $("speakBtn")?.classList.remove("speaking");
       const exBtn = $("exampleSpeakBtn");
       if (exBtn) exBtn.classList.remove("speaking");
+    }
+
+    function safeCancelSpeech() {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        window.speechSynthesis.cancel();
+      } catch (err) {
+        // Ignore transient browser TTS cancel errors
+      }
+    }
+
+    function applyCardFaceState() {
+      if (shown) {
+        $("tag").textContent = "Meaning & Example";
+        $("answer").classList.remove("hide");
+        $("tapHint").classList.add("hide");
+      } else {
+        $("tag").textContent = "Word";
+        $("answer").classList.add("hide");
+        $("tapHint").classList.remove("hide");
+      }
+    }
+
+    function showMeaningAndExample() {
+      if (currentFile === null) return;
+      shown = true;
+      applyCardFaceState();
+    }
+
+    function showWordFace() {
+      if (currentFile === null) return;
+      shown = false;
+      applyCardFaceState();
     }
 
     function updateListenAllButton() {
@@ -939,16 +999,19 @@
       btn.classList.toggle("active-listen", listenAllActive);
     }
 
-    function stopListenAll(showToast = false) {
-      if (!listenAllActive && listenAllRunId === 0) return;
+    function stopListenAll(showToast = false, resetCardToWord = true, cancelSpeech = true) {
+      const hadActiveRun = listenAllActive;
       listenAllActive = false;
       listenAllRunId += 1;
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+      if (cancelSpeech) {
+        safeCancelSpeech();
       }
       clearSpeakingState();
       updateListenAllButton();
-      if (showToast) notify("Stopped listening to all words");
+      if (resetCardToWord && currentFile !== null && shown) {
+        showWordFace();
+      }
+      if (hadActiveRun && showToast) notify("Stopped listening to all words");
     }
 
     function scoreVoiceGender(voice, preferFemale = true) {
@@ -1107,12 +1170,9 @@
           return;
         }
 
-        window.speechSynthesis.cancel();
-        clearSpeakingState();
-
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = lang;
-        utter.rate = rate;
+        utter.rate = Math.max(0.5, Math.min(2, rate));
         if (voice) utter.voice = voice;
 
         let settled = false;
@@ -1124,9 +1184,8 @@
           resolve(ok);
         };
 
-        const estimatedMs = Math.max(2200, clean.length * 190 + 1200);
+        const estimatedMs = Math.max(2600, clean.length * 220 + 1500);
         const watchdog = setTimeout(() => {
-          window.speechSynthesis.cancel();
           finish(listenAllActive && runId === listenAllRunId);
         }, estimatedMs);
 
@@ -1143,6 +1202,9 @@
         };
 
         try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
           window.speechSynthesis.speak(utter);
         } catch (err) {
           finish(false);
@@ -1155,24 +1217,26 @@
         const f = files[currentFile];
         if (!f || !order.length) break;
 
-        renderCard({ skipAutoPlay: true });
+        renderCard({ skipAutoPlay: true, forceMeaningView: true });
         const w = f.words[order[currentIndex]];
+        const baseRate = getSpeechRate();
+        const viRate = Math.min(2, Number(baseRate.toFixed(2)));
 
         // 1. word
         const wordText = w.reading || w.word;
         if (wordText) {
-          const okWord = await speakSequenceItem(wordText, "ja-JP", 1.12, runId, $("speakBtn"), false);
+          const okWord = await speakSequenceItem(wordText, "ja-JP", baseRate, runId, $("speakBtn"), false);
           if (!okWord || !listenAllActive || runId !== listenAllRunId) break;
 
           const pauseAfterWord = await sleepInterruptible(260, runId);
           if (!pauseAfterWord) break;
         }
 
-        // 2. meaning (Japanese part first if present, then Vietnamese female voice)
+        // 2. meaning (Japanese part first if present, then Vietnamese voice)
         if (w.meaning) {
           const { jpMeaning, viMeaning } = splitMeaningParts(w.meaning);
           if (jpMeaning) {
-            const okMeaningJp = await speakSequenceItem(jpMeaning, "ja-JP", 1.12, runId, null, false);
+            const okMeaningJp = await speakSequenceItem(jpMeaning, "ja-JP", baseRate, runId, null, false);
             if (!okMeaningJp || !listenAllActive || runId !== listenAllRunId) break;
 
             if (viMeaning) {
@@ -1181,7 +1245,7 @@
             }
           }
           if (viMeaning) {
-            const okMeaningVi = await speakSequenceItem(viMeaning, "vi-VN", 1.18, runId, null, true);
+            const okMeaningVi = await speakSequenceItem(viMeaning, "vi-VN", viRate, runId, null, true);
             if (!okMeaningVi || !listenAllActive || runId !== listenAllRunId) break;
           }
 
@@ -1191,7 +1255,7 @@
 
         // 3. example
         if (w.example) {
-          const okExample = await speakSequenceItem(w.example, "ja-JP", 1.12, runId, $("exampleSpeakBtn"), false);
+          const okExample = await speakSequenceItem(w.example, "ja-JP", baseRate, runId, $("exampleSpeakBtn"), false);
           if (!okExample || !listenAllActive || runId !== listenAllRunId) break;
         }
 
@@ -1199,7 +1263,7 @@
         if (!pauseEnd) break;
 
         if (currentIndex + 1 >= order.length) {
-          stopListenAll(false);
+          stopListenAll(false, true, false);
           notify("Finished listening to all words in list");
           break;
         }
@@ -1207,7 +1271,7 @@
       }
 
       if (runId === listenAllRunId && listenAllActive) {
-        stopListenAll(false);
+        stopListenAll(false, true, false);
       }
     }
 
@@ -1218,44 +1282,72 @@
         return;
       }
       if (listenAllActive) {
-        stopListenAll(true);
+        stopListenAll(true, true, true);
       } else {
+        singleSpeakSeq += 1;
+        safeCancelSpeech();
         listenAllActive = true;
         listenAllRunId += 1;
         updateListenAllButton();
-        notify("Started listening to all words");
-        runListenAllLoop(listenAllRunId);
+        showMeaningAndExample();
+        notify(`Started listening to all words (${getSpeechRate()}x)`);
+        setTimeout(() => {
+          if (listenAllActive) {
+            runListenAllLoop(listenAllRunId);
+          }
+        }, 40);
       }
     }
 
     function speakJapaneseText(textToSpeak, targetBtn) {
-      if (!textToSpeak) return;
+      const cleanText = String(textToSpeak || "").trim();
+      if (!cleanText) return;
       if (!("speechSynthesis" in window)) {
         notify("Browser does not support text-to-speech");
         return;
       }
-      stopListenAll(false);
 
-      window.speechSynthesis.cancel();
+      stopListenAll(false, true, false);
+      const seq = ++singleSpeakSeq;
       clearSpeakingState();
+      safeCancelSpeech();
 
-      const utter = new SpeechSynthesisUtterance(textToSpeak);
-      utter.lang = "ja-JP";
-      utter.rate = 1.12;
+      const rate = getSpeechRate();
+      setTimeout(() => {
+        if (seq !== singleSpeakSeq || listenAllActive) return;
 
-      const jpVoice = findVoiceByLang("ja");
-      if (jpVoice) utter.voice = jpVoice;
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = "ja-JP";
+        utter.rate = Math.max(0.5, Math.min(2, rate));
 
-      utter.onstart = () => {
-        if (targetBtn) targetBtn.classList.add("speaking");
-      };
-      utter.onend = () => {
-        if (targetBtn) targetBtn.classList.remove("speaking");
-      };
-      utter.onerror = () => {
-        if (targetBtn) targetBtn.classList.remove("speaking");
-      };
-      window.speechSynthesis.speak(utter);
+        const jpVoice = findVoiceByLang("ja");
+        if (jpVoice) utter.voice = jpVoice;
+
+        utter.onstart = () => {
+          if (seq === singleSpeakSeq && targetBtn) {
+            targetBtn.classList.add("speaking");
+          }
+        };
+        utter.onend = () => {
+          if (seq === singleSpeakSeq && targetBtn) {
+            targetBtn.classList.remove("speaking");
+          }
+        };
+        utter.onerror = () => {
+          if (seq === singleSpeakSeq && targetBtn) {
+            targetBtn.classList.remove("speaking");
+          }
+        };
+
+        try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          if (targetBtn) targetBtn.classList.remove("speaking");
+        }
+      }, 45);
     }
 
     function speakCurrentWord() {
@@ -1274,9 +1366,10 @@
 
     if ("speechSynthesis" in window) {
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+      window.speechSynthesis.getVoices();
     }
 
-    window.addEventListener("beforeunload", () => stopListenAll(false));
+    window.addEventListener("beforeunload", () => stopListenAll(false, false, true));
 
     function normalizeWord(x) {
       if (typeof x === "string") return { word: x, reading: "", meaning: "", example: "", exampleTranslation: "" };
@@ -1383,7 +1476,7 @@
     }
 
     function selectFile(i) {
-      stopListenAll(false);
+      stopListenAll(false, false, true);
       currentFile = i;
       currentIndex = 0;
       order = files[i].words.map((_, idx) => idx);
@@ -1490,7 +1583,7 @@
         row.appendChild(rightDiv);
 
         row.addEventListener("click", () => {
-          stopListenAll(false);
+          stopListenAll(false, false, true);
           currentIndex = pos;
           wordListOpen = false;
           $("wordListPanel").classList.add("hide");
@@ -1526,10 +1619,8 @@
       }
       const f = files[currentFile];
       const w = f.words[order[currentIndex]];
-      shown = false;
-      $("tag").textContent = "Word";
-      $("answer").classList.add("hide");
-      $("tapHint").classList.remove("hide");
+      shown = Boolean(options.forceMeaningView && listenAllActive);
+      applyCardFaceState();
       $("setName").textContent = f.shortName;
       $("wordCounter").textContent = `${currentIndex + 1} / ${order.length}`;
       $("word").textContent = w.word;
@@ -1577,29 +1668,20 @@
 
     function reveal() {
       if (currentFile === null) return;
-      if (shown) {
-        shown = false;
-        $("tag").textContent = "Word";
-        $("answer").classList.add("hide");
-        $("tapHint").classList.remove("hide");
-      } else {
-        shown = true;
-        $("tag").textContent = "Meaning & Example";
-        $("answer").classList.remove("hide");
-        $("tapHint").classList.add("hide");
-      }
+      shown = !shown;
+      applyCardFaceState();
     }
 
     function next() {
       if (currentFile === null) return;
-      stopListenAll(false);
+      stopListenAll(false, false, true);
       currentIndex = (currentIndex + 1) % order.length;
       renderCard();
     }
 
     function prev() {
       if (currentFile === null) return;
-      stopListenAll(false);
+      stopListenAll(false, false, true);
       currentIndex = (currentIndex - 1 + order.length) % order.length;
       renderCard();
     }
@@ -1631,6 +1713,18 @@
 
       $("listenAllBtn")?.addEventListener("click", toggleListenAll);
 
+      $("rateSelect")?.addEventListener("change", () => {
+        const r = getSpeechRate();
+        notify(`Speed: ${r}x`);
+        if (listenAllActive) {
+          listenAllRunId += 1;
+          safeCancelSpeech();
+          setTimeout(() => {
+            if (listenAllActive) runListenAllLoop(listenAllRunId);
+          }, 50);
+        }
+      });
+
       $("speakBtn")?.addEventListener("click", (e) => {
         e.stopPropagation();
         speakCurrentWord();
@@ -1651,16 +1745,19 @@
       });
 
       $("autoAudio")?.addEventListener("click", () => {
-        stopListenAll(false);
+        stopListenAll(false, false, true);
         autoPlay = !autoPlay;
         $("autoAudio").textContent = autoPlay ? "🔊 Auto: On" : "🔇 Auto: Off";
         $("autoAudio").classList.toggle("soft", autoPlay);
-        if (autoPlay) speakCurrentWord();
+        if (autoPlay) {
+          showWordFace();
+          speakCurrentWord();
+        }
       });
 
       $("shuffle")?.addEventListener("click", () => {
         if (currentFile === null) return;
-        stopListenAll(false);
+        stopListenAll(false, false, true);
         order = files[currentFile].words.map((_, i) => i).sort(() => Math.random() - 0.5);
         currentIndex = 0;
         renderCard();
@@ -1723,7 +1820,7 @@
       });
 
       window.addEventListener("keydown", (e) => {
-        if (currentFile === null || ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+        if (currentFile === null || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
         if (e.key === "ArrowRight") next();
         if (e.key === "ArrowLeft") prev();
         if (e.key === " ") {
