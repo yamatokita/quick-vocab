@@ -753,9 +753,9 @@
                 <button type="button" class="btn" id="listenBtn" title="Auto-play all sentences in JSON order: sentence (JP) -> meaning (VI)">🔊 Listen: Off</button>
                 <button type="button" class="btn" id="loopBtn">🔁 Loop: Off</button>
                 <select class="rate-select" id="rateSelect" title="Shadowing speed">
-                  <option value="0.8">0.8x</option>
-                  <option value="0.95" selected>0.95x</option>
-                  <option value="1.1">1.1x</option>
+                  <option value="0.95">0.95x</option>
+                  <option value="1.15" selected>1.15x</option>
+                  <option value="1.3">1.3x</option>
                 </select>
               </div>
             </div>
@@ -1002,7 +1002,7 @@
           resolve(ok);
         };
 
-        const estimatedMs = Math.max(2500, clean.length * 220 + 1500);
+        const estimatedMs = Math.max(2200, clean.length * 190 + 1200);
         const watchdog = setTimeout(() => {
           window.speechSynthesis.cancel();
           finish(listenActive && runId === listenRunId);
@@ -1026,14 +1026,14 @@
 
         renderSentence();
         const item = deck.items[currentIndex];
-        const jpRate = parseFloat($("rateSelect").value) || 0.95;
+        const jpRate = parseFloat($("rateSelect").value) || 1.15;
 
         // 1. Đọc câu tiếng Nhật (sentence)
         if (item.sentence) {
           const okSentence = await speakUtteranceAsync(item.sentence, "ja-JP", jpRate, runId, false);
           if (!okSentence || !listenActive || runId !== listenRunId) break;
 
-          const pauseAfterSentence = await sleepInterruptible(350, runId);
+          const pauseAfterSentence = await sleepInterruptible(260, runId);
           if (!pauseAfterSentence) break;
         }
 
@@ -1045,21 +1045,20 @@
             if (!okJpMeaning || !listenActive || runId !== listenRunId) break;
 
             if (viMeaning) {
-              const pauseParts = await sleepInterruptible(250, runId);
+              const pauseParts = await sleepInterruptible(200, runId);
               if (!pauseParts) break;
             }
           }
           if (viMeaning) {
-            const okViMeaning = await speakUtteranceAsync(viMeaning, "vi-VN", 1.0, runId, true);
+            const okViMeaning = await speakUtteranceAsync(viMeaning, "vi-VN", 1.18, runId, true);
             if (!okViMeaning || !listenActive || runId !== listenRunId) break;
           }
         }
 
-        const pauseBetweenItems = await sleepInterruptible(600, runId);
+        const pauseBetweenItems = await sleepInterruptible(420, runId);
         if (!pauseBetweenItems) break;
 
         if (loopEnabled) {
-          // Lặp lại câu hiện tại nếu Loop đang bật
           continue;
         }
 

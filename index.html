@@ -1124,7 +1124,7 @@
           resolve(ok);
         };
 
-        const estimatedMs = Math.max(2500, clean.length * 220 + 1500);
+        const estimatedMs = Math.max(2200, clean.length * 190 + 1200);
         const watchdog = setTimeout(() => {
           window.speechSynthesis.cancel();
           finish(listenAllActive && runId === listenAllRunId);
@@ -1161,10 +1161,10 @@
         // 1. word
         const wordText = w.reading || w.word;
         if (wordText) {
-          const okWord = await speakSequenceItem(wordText, "ja-JP", 0.92, runId, $("speakBtn"), false);
+          const okWord = await speakSequenceItem(wordText, "ja-JP", 1.12, runId, $("speakBtn"), false);
           if (!okWord || !listenAllActive || runId !== listenAllRunId) break;
 
-          const pauseAfterWord = await sleepInterruptible(350, runId);
+          const pauseAfterWord = await sleepInterruptible(260, runId);
           if (!pauseAfterWord) break;
         }
 
@@ -1172,30 +1172,30 @@
         if (w.meaning) {
           const { jpMeaning, viMeaning } = splitMeaningParts(w.meaning);
           if (jpMeaning) {
-            const okMeaningJp = await speakSequenceItem(jpMeaning, "ja-JP", 0.92, runId, null, false);
+            const okMeaningJp = await speakSequenceItem(jpMeaning, "ja-JP", 1.12, runId, null, false);
             if (!okMeaningJp || !listenAllActive || runId !== listenAllRunId) break;
 
             if (viMeaning) {
-              const pauseMeaningParts = await sleepInterruptible(250, runId);
+              const pauseMeaningParts = await sleepInterruptible(200, runId);
               if (!pauseMeaningParts) break;
             }
           }
           if (viMeaning) {
-            const okMeaningVi = await speakSequenceItem(viMeaning, "vi-VN", 1.0, runId, null, true);
+            const okMeaningVi = await speakSequenceItem(viMeaning, "vi-VN", 1.18, runId, null, true);
             if (!okMeaningVi || !listenAllActive || runId !== listenAllRunId) break;
           }
 
-          const pauseAfterMeaning = await sleepInterruptible(350, runId);
+          const pauseAfterMeaning = await sleepInterruptible(260, runId);
           if (!pauseAfterMeaning) break;
         }
 
         // 3. example
         if (w.example) {
-          const okExample = await speakSequenceItem(w.example, "ja-JP", 0.92, runId, $("exampleSpeakBtn"), false);
+          const okExample = await speakSequenceItem(w.example, "ja-JP", 1.12, runId, $("exampleSpeakBtn"), false);
           if (!okExample || !listenAllActive || runId !== listenAllRunId) break;
         }
 
-        const pauseEnd = await sleepInterruptible(600, runId);
+        const pauseEnd = await sleepInterruptible(420, runId);
         if (!pauseEnd) break;
 
         if (currentIndex + 1 >= order.length) {
@@ -1241,7 +1241,7 @@
 
       const utter = new SpeechSynthesisUtterance(textToSpeak);
       utter.lang = "ja-JP";
-      utter.rate = 0.95;
+      utter.rate = 1.12;
 
       const jpVoice = findVoiceByLang("ja");
       if (jpVoice) utter.voice = jpVoice;
