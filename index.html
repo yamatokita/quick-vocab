@@ -1163,16 +1163,12 @@
           return;
         }
 
-        const isVietnamese = String(lang || "").toLowerCase().startsWith("vi");
-        const voice = findVoiceByLang(lang, isVietnamese);
-        if (requireVoice && !voice) {
-          resolve(true);
-          return;
-        }
+        window.speechSynthesis.cancel();
 
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = lang;
         utter.rate = Math.max(0.5, Math.min(2, rate));
+		const voice = findVoiceByLang(lang, requireVoice);
         if (voice) utter.voice = voice;
 
         let settled = false;
