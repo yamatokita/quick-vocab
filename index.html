@@ -53,6 +53,14 @@
       margin-bottom: 24px;
       flex-wrap: wrap;
     }
+	
+	.top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+	
     .brand {
       display: flex;
       align-items: center;
@@ -861,6 +869,9 @@
           <p>Learn Japanese vocabulary quickly every day</p>
         </div>
       </div>
+	  <div class="top-actions">
+        <button type="button" class="btn soft" id="toggleSidebarBtn">☰ Menu: On</button>
+      </div>
     </header>
 
     <div class="layout" id="mainLayout">
@@ -1004,7 +1015,7 @@
       $("sidebarPanel").classList.toggle("collapsed", !sidebarOpen);
       $("mainLayout").classList.toggle("sidebar-collapsed", !sidebarOpen);
       $("toggleSidebarBtn").classList.toggle("soft", sidebarOpen);
-      $("toggleSidebarBtn").textContent = sidebarOpen ? "📚 Menu: On" : "📚 Menu: Off";
+      $("toggleSidebarBtn").textContent = sidebarOpen ? "☰ Menu: On" : "☰ Menu: Off";
     }
 
     function notify(msg) {
