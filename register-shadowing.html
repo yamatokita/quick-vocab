@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Register Shadowing — Quick BJT Shadowing</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --panel: #ffffff;
+      --ink: #1e293b;
+      --ink-strong: #0f172a;
+      --muted: #64748b;
+      --accent: #635bff;
+      --accent-hover: #4f46e5;
+      --accent2: #e9e8ff;
+      --border: #e4e8f0;
+      --shadow: 0 12px 36px rgba(28, 42, 75, 0.08);
+      --ok-bg: #dcfce7;
+      --ok-bg-hover: #bbf7d0;
+      --ok-ink: #15803d;
+      --ok-border: #86efac;
+      --del-bg: #fee2e2;
+      --del-ink: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 26px 20px 50px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 6px 16px rgba(99, 91, 255, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 22px;
+      margin: 0;
+      color: var(--ink-strong);
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: 0.15s;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      border-color: #cbd5e1;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn.soft {
+      background: var(--accent2);
+      color: var(--accent);
+      border-color: #d8d6ff;
+    }
+
+    .btn.ok {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
+    .btn.ok:hover {
+      background: var(--ok-bg-hover);
+    }
+
+    .btn.danger {
+      background: var(--del-bg);
+      color: var(--del-ink);
+      border-color: #fecaca;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .layout.sidebar-collapsed {
+      grid-template-columns: 1fr;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      padding: 18px;
+    }
+
+    .sidebar.collapsed {
+      display: none;
+    }
+
+    .sidebar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sidebar-head h2 {
+      font-size: 15px;
+      margin: 0;
+      color: var(--ink-strong);
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--accent2);
+      color: var(--accent);
+      border-color: #d8d6ff;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 650;
+      background: #ffffff;
+      transition: 0.15s;
+    }
+
+    .nav-link:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      transform: translateX(2px);
+    }
+
+    .nav-link.active {
+      background: #f3f2ff;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #f1f5f9;
+      color: var(--muted);
+    }
+
+    .nav-link.active .nav-badge {
+      background: var(--accent2);
+      color: var(--accent);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 14px 2px 0;
+    }
+
+    .main {
+      padding: 24px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--ink-strong);
+    }
+
+    .section-head p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fafaff;
+    }
+
+    .file-meta {
+      margin-left: auto;
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-strong);
+    }
+
+    .field label code {
+      background: var(--accent2);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--ink);
+      background: #ffffff;
+      outline: none;
+      transition: 0.15s;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 91, 255, 0.12);
+    }
+
+    .field textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .list-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fafaff;
+      padding: 12px;
+      margin-bottom: 20px;
+    }
+
+    .list-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .list-top strong {
+      font-size: 14px;
+      color: var(--ink-strong);
+    }
+
+    .search-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--ink);
+      background: #ffffff;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .items-list {
+      max-height: 380px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .item-card-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-head {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .item-idx {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .item-scene {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent2);
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+
+    .item-sentence {
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--ink-strong);
+    }
+
+    .item-reading {
+      font-size: 12.5px;
+      color: #5b57c7;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .item-meaning {
+      font-size: 13.5px;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .item-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mini-btn.del {
+      background: var(--del-bg);
+      color: var(--del-ink);
+      border-color: #fecaca;
+    }
+
+    .mini-btn.del:hover {
+      background: var(--del-ink);
+      color: #ffffff;
+      border-color: var(--del-ink);
+    }
+
+    .preview-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+    }
+
+    .preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+
+    .preview-box pre {
+      margin: 0;
+      max-height: 220px;
+      overflow: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre;
+    }
+
+    .empty-msg {
+      text-align: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: 0.2s;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media (max-width: 780px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .main {
+        padding: 16px;
+      }
+      .file-meta {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>Register Shadowing</h1>
+          <p>Create, load, edit, and export shadowing JSON for Quick BJT Shadowing</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn soft" id="toggleSidebarBtn">☰ Menu: On</button>
+        <a class="btn" href="./shadowing.html">← Quick BJT Shadowing</a>
+      </div>
+    </header>
+
+    <div class="layout" id="mainLayout">
+      <aside class="panel sidebar" id="sidebarPanel">
+        <div class="sidebar-head">
+          <h2>🧭 Navigation</h2>
+          <button type="button" class="icon-btn" id="closeSidebarBtn" title="Close menu">✕</button>
+        </div>
+        <nav class="nav-list" aria-label="Main navigation">
+          <a class="nav-link" href="./index.html">
+            <span>📘 Quick Vocab</span>
+            <span class="nav-badge">App</span>
+          </a>
+          <a class="nav-link" href="./shadowing.html">
+            <span>🎧 Quick BJT Shadowing</span>
+            <span class="nav-badge">Audio</span>
+          </a>
+          <a class="nav-link" href="./register-vocab.html">
+            <span>✍️ Register Vocab</span>
+            <span class="nav-badge">JSON</span>
+          </a>
+          <a class="nav-link active" href="./register-shadowing.html">
+            <span>📝 Register Shadowing</span>
+            <span class="nav-badge">JSON</span>
+          </a>
+        </nav>
+        <p class="hint">
+          Compatible with <code>shadowing.html</code> fields: <code>scene</code>, <code>sentence</code>, <code>reading</code>, <code>meaning</code>, and <code>note</code>.
+        </p>
+      </aside>
+
+      <section class="panel main">
+        <div class="section-head">
+          <div>
+            <h2>Shadowing JSON Builder</h2>
+            <p>Choose a JSON file to load sentences, register new shadowing items, and download the JSON file.</p>
+          </div>
+          <div class="top-actions">
+            <button type="button" class="btn soft" id="chooseFileBtn">📂 Choose JSON File</button>
+            <button type="button" class="btn ok" id="downloadJsonBtn">⬇ Download JSON</button>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button type="button" class="btn" id="copyJsonBtn">📋 Copy JSON</button>
+          <button type="button" class="btn danger" id="clearItemsBtn">🗑 Clear Sentences</button>
+          <span class="file-meta" id="fileStatus">File: bjt-shadowing.json · 0 sentences</span>
+        </div>
+
+        <form id="shadowingForm" autocomplete="off">
+          <div class="form-grid">
+            <div class="field">
+              <label for="sceneInput">Scene / Context (<code>"scene"</code>)</label>
+              <input type="text" id="sceneInput" name="scene" placeholder="例: Meeting / 会議" />
+            </div>
+            <div class="field">
+              <label for="readingInput">Reading / Hiragana (<code>"reading"</code>)</label>
+              <input type="text" id="readingInput" name="reading" placeholder="例: じぜんに ないようを うちあわせます。" />
+            </div>
+            <div class="field full">
+              <label for="sentenceInput">Japanese Sentence (<code>"sentence"</code>) *</label>
+              <textarea id="sentenceInput" name="sentence" placeholder="例: 本日の議題について事前に打ち合わせをお願いいたします。" required></textarea>
+            </div>
+            <div class="field full">
+              <label for="meaningInput">Meaning (<code>"meaning"</code>) *</label>
+              <input type="text" id="meaningInput" name="meaning" placeholder="例: Xin trao đổi trước về chủ đề thảo luận hôm nay." required />
+            </div>
+            <div class="field full">
+              <label for="noteInput">Note / Nuance (<code>"note"</code>)</label>
+              <input type="text" id="noteInput" name="note" placeholder="Optional usage note or business nuance" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn primary" id="submitItemBtn">➕ Add to Sentences</button>
+            <button type="button" class="btn" id="cancelEditBtn" style="display:none;">Cancel Edit</button>
+            <button type="reset" class="btn" id="resetFormBtn">Reset Form</button>
+          </div>
+        </form>
+
+        <div class="list-box">
+          <div class="list-top">
+            <strong id="itemsCountLabel">Sentences List (0)</strong>
+          </div>
+          <input
+            type="search"
+            class="search-input"
+            id="searchItemsInput"
+            placeholder="🔍 Filter by scene, sentence, reading, meaning, or note..."
+          />
+          <div class="items-list" id="itemsList"></div>
+        </div>
+
+        <div class="preview-box">
+          <div class="preview-head">
+            <span>JSON Output Preview</span>
+            <span id="jsonCharCount">0 chars</span>
+          </div>
+          <pre id="jsonPreview">[]</pre>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <input type="file" id="jsonFileInput" class="file-input" accept=".json,application/json,text/plain,*/*" />
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const items = [];
+    let editingIndex = -1;
+    let loadedFileName = "bjt-shadowing.json";
+    let sidebarOpen = true;
+
+    const $ = (id) => document.getElementById(id);
+
+    function notify(msg) {
+      const el = $("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(notify._timer);
+      notify._timer = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function setSidebarOpen(open) {
+      sidebarOpen = open;
+      $("sidebarPanel").classList.toggle("collapsed", !sidebarOpen);
+      $("mainLayout").classList.toggle("sidebar-collapsed", !sidebarOpen);
+      $("toggleSidebarBtn").classList.toggle("soft", sidebarOpen);
+      $("toggleSidebarBtn").textContent = sidebarOpen ? "☰ Menu: On" : "☰ Menu: Off";
+    }
+
+    function normalizeShadowingItem(raw) {
+      if (typeof raw === "string") {
+        const sentence = raw.trim();
+        if (!sentence) return null;
+        return { scene: "Business", sentence, reading: "", meaning: "", note: "" };
+      }
+      if (!raw || typeof raw !== "object") return null;
+
+      const scene = String(raw.scene ?? raw.context ?? raw.category ?? raw.situation ?? "Business").trim() || "Business";
+      const sentence = String(raw.sentence ?? raw.japanese ?? raw.text ?? raw.phrase ?? raw.word ?? "").trim();
+      const reading = String(raw.reading ?? raw.kana ?? raw.hiragana ?? "").trim();
+      const meaning = String(raw.meaning ?? raw.translation ?? raw.vn ?? raw.vietnamese ?? raw["Ý nghĩa tiếng Việt"] ?? "").trim();
+      const note = String(raw.note ?? raw.nuance ?? raw.comment ?? "").trim();
+
+      if (!sentence && !meaning) return null;
+      return { scene, sentence, reading, meaning, note };
+    }
+
+    function extractSentenceArray(parsed) {
+      if (Array.isArray(parsed)) return parsed;
+      if (parsed && typeof parsed === "object") {
+        if (Array.isArray(parsed.sentences)) return parsed.sentences;
+        if (Array.isArray(parsed.items)) return parsed.items;
+        if (Array.isArray(parsed.data)) return parsed.data;
+        if (Array.isArray(parsed.phrases)) return parsed.phrases;
+      }
+      throw new Error("Unsupported JSON structure");
+    }
+
+    async function handleFileSelect(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const rawList = extractSentenceArray(parsed);
+        const normalized = rawList.map(normalizeShadowingItem).filter(Boolean);
+
+        items.length = 0;
+        items.push(...normalized);
+        editingIndex = -1;
+        resetEditingUI();
+        loadedFileName = file.name.toLowerCase().endsWith(".json") ? file.name : `${file.name}.json`;
+
+        renderAll();
+        notify(`Loaded ${items.length} sentences from ${file.name}`);
+      } catch (err) {
+        notify(`Invalid JSON file: ${err.message}`);
+      } finally {
+        $("jsonFileInput").value = "";
+      }
+    }
+
+    function resetEditingUI() {
+      editingIndex = -1;
+      $("submitItemBtn").textContent = "➕ Add to Sentences";
+      $("cancelEditBtn").style.display = "none";
+    }
+
+    function startEdit(index) {
+      const item = items[index];
+      if (!item) return;
+      editingIndex = index;
+      $("sceneInput").value = item.scene;
+      $("readingInput").value = item.reading;
+      $("sentenceInput").value = item.sentence;
+      $("meaningInput").value = item.meaning;
+      $("noteInput").value = item.note;
+      $("submitItemBtn").textContent = `💾 Save Sentence #${index + 1}`;
+      $("cancelEditBtn").style.display = "inline-flex";
+      $("sentenceInput").focus();
+    }
+
+    function deleteItem(index) {
+      if (index < 0 || index >= items.length) return;
+      const removed = items.splice(index, 1)[0];
+      if (editingIndex === index) {
+        resetEditingUI();
+        $("shadowingForm").reset();
+      } else if (editingIndex > index) {
+        editingIndex -= 1;
+      }
+      renderAll();
+      notify(`Removed sentence #${index + 1}${removed.sentence ? "" : ""}`);
+    }
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    function serializeCleanItems() {
+      return items.map((it) => {
+        const obj = {
+          scene: it.scene || "Business",
+          sentence: it.sentence
+        };
+        if (it.reading) obj.reading = it.reading;
+        obj.meaning = it.meaning;
+        if (it.note) obj.note = it.note;
+        return obj;
+      });
+    }
+
+    function renderItemsList() {
+      const container = $("itemsList");
+      const query = $("searchItemsInput").value.trim().toLowerCase();
+      $("itemsCountLabel").textContent = `Sentences List (${items.length})`;
+      $("fileStatus").textContent = `File: ${loadedFileName} · ${items.length} sentences`;
+
+      container.innerHTML = "";
+      let shownCount = 0;
+
+      items.forEach((item, idx) => {
+        const hay = `${item.scene} ${item.sentence} ${item.reading} ${item.meaning} ${item.note}`.toLowerCase();
+        if (query && !hay.includes(query)) return;
+        shownCount += 1;
+
+        const card = document.createElement("div");
+        card.className = "item-card";
+        card.innerHTML = `
+          <div class="item-card-main">
+            <div class="item-head">
+              <span class="item-idx">#${idx + 1}</span>
+              <span class="item-scene">${esc(item.scene || "Business")}</span>
+              <span class="item-sentence">${esc(item.sentence)}</span>
+            </div>
+            ${item.reading ? `<div class="item-reading">【${esc(item.reading)}】</div>` : ""}
+            <div class="item-meaning">${esc(item.meaning)}</div>
+            ${item.note ? `<div class="item-note">Note: ${esc(item.note)}</div>` : ""}
+          </div>
+          <div class="item-actions">
+            <button type="button" class="mini-btn" data-action="edit" data-idx="${idx}">Edit</button>
+            <button type="button" class="mini-btn del" data-action="del" data-idx="${idx}">✕</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      if (!shownCount) {
+        container.innerHTML = `<div class="empty-msg">${
+          items.length ? "No matching sentences found." : "No sentences yet. Load a JSON file or add a sentence above."
+        }</div>`;
+      }
+    }
+
+    function renderJsonPreview() {
+      const jsonText = JSON.stringify(serializeCleanItems(), null, 2);
+      $("jsonPreview").textContent = jsonText;
+      $("jsonCharCount").textContent = `${jsonText.length} chars`;
+      return jsonText;
+    }
+
+    function renderAll() {
+      renderItemsList();
+      renderJsonPreview();
+    }
+
+    function downloadJson() {
+      const jsonText = renderJsonPreview();
+      const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = loadedFileName || "bjt-shadowing.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      notify(`Downloaded ${a.download}`);
+    }
+
+    async function copyJson() {
+      const jsonText = renderJsonPreview();
+      try {
+        await navigator.clipboard.writeText(jsonText);
+        notify("Copied JSON to clipboard");
+      } catch (err) {
+        notify("Could not copy automatically");
+      }
+    }
+
+    $("toggleSidebarBtn").addEventListener("click", () => setSidebarOpen(!sidebarOpen));
+    $("closeSidebarBtn").addEventListener("click", () => setSidebarOpen(false));
+    $("chooseFileBtn").addEventListener("click", () => $("jsonFileInput").click());
+    $("jsonFileInput").addEventListener("change", (e) => handleFileSelect(e.target.files?.[0]));
+    $("downloadJsonBtn").addEventListener("click", downloadJson);
+    $("copyJsonBtn").addEventListener("click", copyJson);
+    $("searchItemsInput").addEventListener("input", renderItemsList);
+
+    $("clearItemsBtn").addEventListener("click", () => {
+      if (!items.length) return;
+      items.length = 0;
+      resetEditingUI();
+      renderAll();
+      notify("Cleared all sentences");
+    });
+
+    $("cancelEditBtn").addEventListener("click", () => {
+      resetEditingUI();
+      $("shadowingForm").reset();
+    });
+
+    $("resetFormBtn").addEventListener("click", () => {
+      resetEditingUI();
+    });
+
+    $("itemsList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const idx = Number(btn.dataset.idx);
+      if (btn.dataset.action === "edit") startEdit(idx);
+      if (btn.dataset.action === "del") deleteItem(idx);
+    });
+
+    $("shadowingForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entry = {
+        scene: $("sceneInput").value.trim() || "Business",
+        sentence: $("sentenceInput").value.trim(),
+        reading: $("readingInput").value.trim(),
+        meaning: $("meaningInput").value.trim(),
+        note: $("noteInput").value.trim()
+      };
+
+      if (!entry.sentence || !entry.meaning) {
+        notify("Please enter Japanese sentence and meaning");
+        return;
+      }
+
+      if (editingIndex >= 0 && editingIndex < items.length) {
+        items[editingIndex] = entry;
+        notify(`Updated sentence #${editingIndex + 1}`);
+        resetEditingUI();
+      } else {
+        items.push(entry);
+        notify("Added sentence to list");
+      }
+
+      $("shadowingForm").reset();
+      $("sentenceInput").focus();
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

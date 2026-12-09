@@ -53,14 +53,6 @@
       margin-bottom: 24px;
       flex-wrap: wrap;
     }
-
-    .top-actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
     .brand {
       display: flex;
       align-items: center;
@@ -209,11 +201,75 @@
       color: var(--ink-strong);
     }
 
+    .nav-section {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 650;
+      background: #ffffff;
+      transition: 0.15s;
+    }
+
+    .nav-link:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      transform: translateX(2px);
+    }
+
+    .nav-link.active {
+      background: #f3f2ff;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #f1f5f9;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .nav-link.active .nav-badge {
+      background: var(--accent2);
+      color: var(--accent);
+    }
+
     .sidebar-actions {
       display: grid;
       grid-template-columns: 1fr;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .sidebar-actions .btn {
@@ -805,18 +861,38 @@
           <p>Learn Japanese vocabulary quickly every day</p>
         </div>
       </div>
-      <div class="top-actions">
-        <button type="button" class="btn soft" id="toggleSidebarBtn" title="Toggle Vocabulary List menu">📚 Menu: On</button>
-        <a class="btn" href="./shadowing.html">🎧 BJT Shadowing</a>
-      </div>
     </header>
 
     <div class="layout" id="mainLayout">
       <aside class="panel sidebar" id="sidebarPanel">
         <div class="sidebar-head">
-          <h2>📚 Vocabulary List</h2>
+          <h2>🧭 Menu</h2>
           <button type="button" class="icon-btn" id="closeSidebarBtn" title="Close menu">✕</button>
         </div>
+
+        <div class="nav-section">
+          <div class="nav-label">Navigation</div>
+          <nav class="nav-list" aria-label="Main navigation">
+            <a class="nav-link active" href="./index.html">
+              <span>📘 Quick Vocab</span>
+              <span class="nav-badge">Vocab</span>
+            </a>
+            <a class="nav-link" href="./shadowing.html">
+              <span>🎧 Quick BJT Shadowing</span>
+              <span class="nav-badge">Audio</span>
+            </a>
+            <a class="nav-link" href="./register-vocab.html">
+              <span>✍️ Register Vocab</span>
+              <span class="nav-badge">JSON</span>
+            </a>
+            <a class="nav-link" href="./register-shadowing.html">
+              <span>📝 Register Shadowing</span>
+              <span class="nav-badge">JSON</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="nav-label">Vocabulary List</div>
         <div class="sidebar-actions">
           <button type="button" class="btn primary" id="addFilesSidebar">+ Add JSON</button>
         </div>
@@ -1168,7 +1244,7 @@
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = lang;
         utter.rate = Math.max(0.5, Math.min(2, rate));
-		const voice = findVoiceByLang(lang, requireVoice);
+        const voice = findVoiceByLang(lang, requireVoice);
         if (voice) utter.voice = voice;
 
         let settled = false;
@@ -1218,7 +1294,6 @@
         const baseRate = getSpeechRate();
         const viRate = Math.min(2, Number(baseRate.toFixed(2)));
 
-        // 1. word
         const wordText = w.reading || w.word;
         if (wordText) {
           const okWord = await speakSequenceItem(wordText, "ja-JP", baseRate, runId, $("speakBtn"), false);
@@ -1228,7 +1303,6 @@
           if (!pauseAfterWord) break;
         }
 
-        // 2. meaning (Japanese part first if present, then Vietnamese voice)
         if (w.meaning) {
           const { jpMeaning, viMeaning } = splitMeaningParts(w.meaning);
           if (jpMeaning) {
@@ -1249,7 +1323,6 @@
           if (!pauseAfterMeaning) break;
         }
 
-        // 3. example
         if (w.example) {
           const okExample = await speakSequenceItem(w.example, "ja-JP", baseRate, runId, $("exampleSpeakBtn"), false);
           if (!okExample || !listenAllActive || runId !== listenAllRunId) break;
