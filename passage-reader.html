@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Passage Reader — Quick BJT Shadowing</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --panel: #ffffff;
+      --ink: #1e293b;
+      --ink-strong: #0f172a;
+      --muted: #64748b;
+      --accent: #635bff;
+      --accent-hover: #4f46e5;
+      --accent2: #e9e8ff;
+      --border: #e4e8f0;
+      --shadow: 0 12px 36px rgba(28, 42, 75, 0.08);
+      --ok-bg: #dcfce7;
+      --ok-bg-hover: #bbf7d0;
+      --ok-ink: #15803d;
+      --ok-border: #86efac;
+      --rev-bg: #fef3c7;
+      --rev-bg-hover: #fde68a;
+      --rev-ink: #b45309;
+      --rev-border: #fcd34d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", "Noto Sans JP", sans-serif;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 26px 20px 50px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 6px 16px rgba(99, 91, 255, 0.25);
+    }
+
+    .brand h1 {
+      font-size: 22px;
+      margin: 0;
+      color: var(--ink-strong);
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: 0.15s;
+      font-size: 14px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      border-color: #cbd5e1;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn.soft {
+      background: var(--accent2);
+      color: var(--accent);
+      border-color: #d8d6ff;
+    }
+
+    .btn.active-listen {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
+    .btn.known-btn {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      border-color: var(--ok-border);
+    }
+
+    .btn.known-btn:hover {
+      background: var(--ok-bg-hover);
+      border-color: #4ade80;
+    }
+
+    .btn.review-btn {
+      background: var(--rev-bg);
+      color: var(--rev-ink);
+      border-color: var(--rev-border);
+    }
+
+    .btn.review-btn:hover {
+      background: var(--rev-bg-hover);
+      border-color: #fbbf24;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      gap: 20px;
+    }
+
+    .layout.sidebar-collapsed {
+      grid-template-columns: 1fr;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      padding: 18px;
+    }
+
+    .sidebar.collapsed {
+      display: none;
+    }
+
+    .sidebar-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sidebar-head h2 {
+      font-size: 15px;
+      margin: 0;
+      color: var(--ink-strong);
+    }
+
+    .nav-section {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 650;
+      background: #ffffff;
+      transition: 0.15s;
+    }
+
+    .nav-link:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      transform: translateX(2px);
+    }
+
+    .nav-link.active {
+      background: #f3f2ff;
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .nav-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #f1f5f9;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .nav-link.active .nav-badge {
+      background: var(--accent2);
+      color: var(--accent);
+    }
+
+    .sidebar-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sidebar-actions .btn {
+      padding: 10px 12px;
+      font-size: 13px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--accent2);
+      color: var(--accent);
+      border-color: #d8d6ff;
+    }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      background: #ffffff;
+      transition: 0.15s;
+    }
+
+    .file-item:hover {
+      border-color: #cbd5e1;
+      background: #f8fafc;
+    }
+
+    .file-item.active {
+      border-color: var(--accent);
+      background: #f3f2ff;
+    }
+
+    .file-item strong {
+      font-size: 13px;
+      display: block;
+      word-break: break-word;
+      color: var(--ink-strong);
+    }
+
+    .file-item small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .count {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent2);
+      padding: 3px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: 14px 2px 0;
+    }
+
+    .main {
+      padding: 24px;
+      min-height: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .empty {
+      flex: 1;
+      min-height: 460px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      padding: 30px;
+    }
+
+    .empty .emoji {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    .empty h3 {
+      color: var(--ink-strong);
+      margin: 8px 0;
+    }
+
+    .empty p {
+      max-width: 400px;
+      line-height: 1.6;
+      margin: 0 auto 18px;
+    }
+
+    .study-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .study-meta .label {
+      display: inline-block;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      background: #f1f5f9;
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-bottom: 4px;
+    }
+
+    .study-meta strong {
+      font-size: 16px;
+      color: var(--ink-strong);
+      display: block;
+    }
+
+    .head-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .filter-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: #f8faff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .select-control, .search-control {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+
+    .search-control {
+      flex: 1 1 180px;
+      min-width: 160px;
+      font-weight: 400;
+    }
+
+    .search-control:focus, .select-control:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .list-panel {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fafaff;
+      padding: 10px;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .filter-chip.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .list-items {
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .list-row:hover {
+      background: #eef0ff;
+    }
+
+    .list-row.active {
+      background: var(--accent2);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .row-main {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .row-top {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .row-idx {
+      color: var(--muted);
+      font-size: 12px;
+      min-width: 24px;
+    }
+
+    .row-ctx {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .row-meaning {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 400;
+      padding-left: 32px;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .status-badge.known {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .status-badge.review {
+      background: var(--rev-bg);
+      color: var(--rev-ink);
+    }
+
+    .progress-wrap {
+      height: 7px;
+      background: #eef0f5;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--accent), #818cf8);
+      transition: width 0.25s;
+    }
+
+    .shadow-card {
+      touch-action: pan-y;
+      user-select: none;
+      border: 1px solid #e0e2fa;
+      border-radius: 20px;
+      background: linear-gradient(150deg, #fcfcff, #eef0ff);
+      padding: 24px 22px;
+      min-height: 320px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .scene-tag {
+      background: #ffffff;
+      color: var(--accent);
+      border: 1px solid #e2e4ff;
+      border-radius: 99px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: #ffffff;
+      border: 1px solid #e2e4ff;
+      border-radius: 11px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .shadow-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .sentence-block {
+      padding: 10px 4px;
+      margin: auto 0;
+      width: 100%;
+    }
+
+    .passage-panel {
+      text-align: center;
+    }
+
+    .jp-sentence {
+      font-size: clamp(20px, 3.2vw, 28px);
+      font-weight: 750;
+      line-height: 1.8;
+      color: var(--ink-strong);
+      margin: 6px 0 8px;
+      white-space: pre-line;
+    }
+
+    .clauses-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 720px;
+      margin: 6px auto 10px;
+    }
+
+    .clauses-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .clause-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .clause-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid #dce0ff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: 0.15s;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    .clause-row:hover {
+      border-color: var(--accent);
+      background: #f5f4ff;
+      transform: translateY(-1px);
+    }
+
+    .clause-text {
+      font-size: 16px;
+      font-weight: 650;
+      color: var(--ink-strong);
+      line-height: 1.6;
+    }
+
+    .clause-idx {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent2);
+      padding: 3px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .hidden-placeholder {
+      background: #ffffff;
+      border: 1px dashed #c7c9ff;
+      color: var(--muted);
+      border-radius: 14px;
+      padding: 18px;
+      font-size: 14px;
+      margin: 10px auto;
+      max-width: 560px;
+      text-align: center;
+    }
+
+    .reading-line {
+      font-size: 15px;
+      color: #5b57c7;
+      font-weight: 600;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .vi-line {
+      font-size: 16px;
+      font-weight: 650;
+      color: var(--accent-hover);
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    .note-line {
+      font-size: 13.5px;
+      color: #475569;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px auto 0;
+      max-width: 640px;
+      line-height: 1.6;
+      text-align: left;
+    }
+
+    .bottom {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      flex-wrap: wrap;
+    }
+
+    .summary-stats {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-weight: 650;
+      font-size: 12px;
+    }
+
+    .stat-pill.known {
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+    }
+
+    .stat-pill.review {
+      background: var(--rev-bg);
+      color: var(--rev-ink);
+    }
+
+    details.json-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fafaff;
+      padding: 12px 14px;
+    }
+
+    details.json-box summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--accent);
+    }
+
+    textarea.json-editor {
+      width: 100%;
+      min-height: 140px;
+      margin-top: 10px;
+      background: #ffffff;
+      color: var(--ink-strong);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+
+    .json-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .editor-status {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .editor-status.error {
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    .hide {
+      display: none !important;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: 0.2s;
+      pointer-events: none;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    @media (max-width: 760px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .main {
+        padding: 16px;
+      }
+      .empty {
+        min-height: 260px;
+      }
+      .shadow-card {
+        padding: 18px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">P</div>
+        <div>
+          <h1>Passage Reader</h1>
+          <p>Read full passages or switch to the Clauses tab for clause-by-clause shadowing</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn soft" id="toggleSidebarBtn">☰ Menu: On</button>
+      </div>
+    </header>
+
+    <div class="layout" id="mainLayout">
+      <aside class="panel sidebar" id="sidebarPanel">
+        <div class="sidebar-head">
+          <h2>🧭 Navigation</h2>
+          <button type="button" class="icon-btn" id="closeSidebarBtn" title="Close menu">✕</button>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-label">Navigation</div>
+          <nav class="nav-list" aria-label="Main navigation">
+            <a class="nav-link" href="./index.html">
+              <span>📘 Quick Vocab</span>
+              <span class="nav-badge">Vocab</span>
+            </a>
+            <a class="nav-link" href="./shadowing.html">
+              <span>🎧 Quick BJT Shadowing</span>
+              <span class="nav-badge">Audio</span>
+            </a>
+            <a class="nav-link active" href="./passage-reader.html">
+              <span>📄 Passage Reader</span>
+              <span class="nav-badge">New</span>
+            </a>
+            <a class="nav-link" href="./register-vocab.html">
+              <span>✍️ Register Vocab</span>
+              <span class="nav-badge">JSON</span>
+            </a>
+            <a class="nav-link" href="./register-shadowing.html">
+              <span>📝 Register Shadowing</span>
+              <span class="nav-badge">JSON</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="nav-label">Passage Sets</div>
+        <div class="sidebar-actions">
+          <button type="button" class="btn primary" id="addFilesSidebar">+ Add JSON</button>
+        </div>
+        <div class="file-list" id="fileList"></div>
+        <p class="hint">Select one or more JSON files from your device or Google Drive.</p>
+      </aside>
+
+      <section class="panel main">
+        <div class="empty" id="emptyState">
+          <div>
+            <div class="emoji">📄</div>
+            <h3>Select or Paste a Passage JSON Set</h3>
+            <p>Add JSON files from the sidebar or open the JSON editor below to load passages and start shadowing.</p>
+            <button type="button" class="btn primary" id="emptyAdd">Select JSON Files</button>
+          </div>
+        </div>
+
+        <div id="studyView" class="hide">
+          <div class="study-head">
+            <div class="study-meta">
+              <div class="label" id="deckName">Passage Sets</div>
+              <strong id="counter">1 / 1</strong>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn" id="shuffleBtn">🔀 Shuffle</button>
+              <button type="button" class="btn" id="listBtn">📋 List</button>
+              <button type="button" class="btn" id="toggleTextBtn">👁️ Japanese: Show</button>
+              <button type="button" class="btn" id="toggleReadingBtn">📖 Hira: Show</button>
+              <button type="button" class="btn" id="toggleViBtn">🌐 Meaning: Hide</button>
+            </div>
+          </div>
+
+          <div class="filter-toolbar">
+            <select class="select-control" id="sceneSelect" aria-label="Filter by scene">
+              <option value="ALL">All scenes</option>
+            </select>
+            <input type="search" class="search-control" id="quickSearch" placeholder="🔍 Filter by text, scene, meaning, note..." autocomplete="off" />
+          </div>
+
+          <div class="list-panel hide" id="listPanel">
+            <div class="filter-bar" id="filterBar">
+              <button type="button" class="filter-chip active" data-filter="all" id="filterAll">All (0)</button>
+              <button type="button" class="filter-chip" data-filter="known" id="filterKnown">Mastered (0)</button>
+              <button type="button" class="filter-chip" data-filter="review" id="filterReview">Practice (0)</button>
+            </div>
+            <div class="list-items" id="listItems"></div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress" id="progress"></div>
+          </div>
+
+          <div class="shadow-card" id="shadowCard">
+            <div class="card-top">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="scene-tag" id="sceneTag">Business</span>
+                <div class="mode-tabs" role="tablist" aria-label="Passage view mode">
+                  <button type="button" class="tab-btn active" id="tabPassage" role="tab" aria-selected="true">📄 Passage</button>
+                  <button type="button" class="tab-btn" id="tabClauses" role="tab" aria-selected="false">✂️ Clauses</button>
+                </div>
+              </div>
+
+              <div class="shadow-controls">
+                <button type="button" class="btn" id="listenBtn" title="Auto-play passages: sentence (JP) -> meaning (VI)">🔊 Listen: Off</button>
+                <button type="button" class="btn" id="loopBtn">🔁 Loop: Off</button>
+                <select class="select-control" id="rateSelect" title="Shadowing speed">
+                  <option value="0.9">0.9x</option>
+                  <option value="0.95">0.95x</option>
+                  <option value="1.15" selected>1.15x</option>
+                  <option value="1.3">1.3x</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sentence-block">
+              <div id="jpTextWrap">
+                <div id="passageTabPanel" class="passage-panel">
+                  <div class="jp-sentence" id="jpSentence"></div>
+                </div>
+
+                <div id="clausesTabPanel" class="clauses-panel hide">
+                  <div class="clauses-head">
+                    <span id="clausesSummary">Clauses</span>
+                    <button type="button" class="btn soft" id="playClausesBtn" style="padding:6px 11px;font-size:12.5px;">▶ Play All Clauses</button>
+                  </div>
+                  <div class="clause-list" id="clauseList"></div>
+                </div>
+
+                <div class="reading-line" id="readingLine"></div>
+              </div>
+
+              <div class="hidden-placeholder hide" id="hiddenHint">
+                Japanese text is hidden. Tap <strong>🔊 Listen: On</strong> to shadow by audio, or toggle <strong>👁️ Japanese: Show</strong> to check.
+              </div>
+
+              <div class="vi-line hide" id="viLine"></div>
+              <div class="note-line hide" id="noteLine"></div>
+            </div>
+          </div>
+
+          <div class="bottom">
+            <div class="summary-stats" id="statsSummary"></div>
+            <div>
+              <button type="button" class="btn known-btn" id="markKnown">✓ Mastered</button>
+              <button type="button" class="btn review-btn" id="markReview">↻ Practice</button>
+            </div>
+          </div>
+        </div>
+
+        <details class="json-box" id="jsonBox">
+          <summary>📝 Paste / Edit Current JSON Set</summary>
+          <textarea class="json-editor" id="jsonEditor" placeholder='[{"scene":"Business","sentence":"...","reading":"...","meaning":"...","note":"..."}]'></textarea>
+          <div class="json-actions">
+            <button type="button" class="btn primary" id="applyJsonBtn">Apply JSON</button>
+            <button type="button" class="btn" id="clearDeckBtn">Clear Set</button>
+            <span class="editor-status" id="editorStatus">Ready for JSON input.</span>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <input class="file-input" id="filePicker" type="file" accept=".json,application/json,text/plain,*/*" multiple />
+
+  <script>
+    const decks = [];
+    let currentDeck = null;
+    let viewIndices = [];
+    let viewPos = 0;
+    let activeTab = "passage"; // "passage" | "clauses"
+    let hideJpText = false;
+    let hideReading = false;
+    let showVi = false;
+    let loopEnabled = false;
+    let listenActive = false;
+    let listenRunId = 0;
+    let listOpen = false;
+    let listFilter = "all";
+    let sidebarOpen = true;
+
+    const knownSet = new Set();
+    const reviewSet = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    function notify(msg) {
+      const t = $("toast");
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    function pickFiles() {
+      const picker = $("filePicker");
+      if (!picker) return;
+      try {
+        picker.value = "";
+        picker.click();
+      } catch (err) {
+        notify("Cannot open file picker in this browser mode");
+      }
+    }
+
+    function updateListenButton() {
+      const btn = $("listenBtn");
+      if (!btn) return;
+      btn.textContent = listenActive ? "⏹ Listen: On" : "🔊 Listen: Off";
+      btn.classList.toggle("active-listen", listenActive);
+    }
+
+    function stopListen(showToast = false) {
+      if (!listenActive && listenRunId === 0) return;
+      listenActive = false;
+      listenRunId += 1;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      updateListenButton();
+      if (showToast) notify("Stopped listening");
+    }
+
+    function stopSpeech() {
+      stopListen(false);
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function scoreVoice(voice, preferFemale = true) {
+      const name = String(voice?.name || "").toLowerCase();
+      const uri = String(voice?.voiceURI || "").toLowerCase();
+      const combined = `${name} ${uri}`;
+
+      const femaleHints = [
+        "female", "woman", "girl",
+        "hoaimy", "hoai my", "hoài my",
+        "linh", "mai", "lan", "ngoc", "ngọc",
+        "thu", "thảo", "thao", "hương", "huong",
+        "hoa", "nhi", "vy", "minh anh", "google tiếng việt"
+      ];
+      const maleHints = [
+        "male", "man", "boy",
+        "namminh", "nam minh", "nam",
+        "minh", "duc", "đức", "huy", "khoa",
+        "tuan", "tuấn", "quang", "hoang", "hoàng"
+      ];
+
+      let score = 0;
+      if (combined.includes("natural") || combined.includes("online") || combined.includes("google")) score += 6;
+      if (voice?.localService) score += 2;
+      if (voice?.default) score += 1;
+
+      if (preferFemale) {
+        if (femaleHints.some((k) => combined.includes(k))) score += 25;
+        if (maleHints.some((k) => combined.includes(k))) score -= 20;
+      }
+      return score;
+    }
+
+    function findVoiceByLang(langPrefix, preferFemale = false) {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const lower = String(langPrefix || "").toLowerCase();
+
+      const matched = voices.filter(
+        (v) => v.lang && (v.lang.toLowerCase() === lower || v.lang.toLowerCase().startsWith(lower))
+      );
+      if (!matched.length) return null;
+
+      matched.sort((a, b) => {
+        const aExact = a.lang.toLowerCase() === lower ? 5 : 0;
+        const bExact = b.lang.toLowerCase() === lower ? 5 : 0;
+        return (scoreVoice(b, preferFemale) + bExact) - (scoreVoice(a, preferFemale) + aExact);
+      });
+
+      return matched[0];
+    }
+
+    function hasJapaneseChars(text) {
+      return /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(String(text || ""));
+    }
+
+    function splitMeaningParts(rawMeaning) {
+      const text = String(rawMeaning || "").trim();
+      if (!text) return { jpMeaning: "", viMeaning: "" };
+
+      if (hasJapaneseChars(text)) {
+        const lines = text
+          .split(/\r?\n+|\/+|;|；|\|/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const jpParts = [];
+        const otherParts = [];
+
+        for (const part of lines) {
+          if (hasJapaneseChars(part)) jpParts.push(part);
+          else otherParts.push(part);
+        }
+
+        if (otherParts.length > 0) {
+          return {
+            jpMeaning: jpParts.join("、"),
+            viMeaning: otherParts.join(", ")
+          };
+        }
+
+        const match = text.match(/^([\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\s、・ー]+?)\s*(?:[-–—:|（(]+)\s*(.+?)\s*[）)]*$/);
+        if (match && hasJapaneseChars(match[1]) && !hasJapaneseChars(match[2])) {
+          return {
+            jpMeaning: match[1].trim(),
+            viMeaning: match[2].trim()
+          };
+        }
+
+        return { jpMeaning: text, viMeaning: "" };
+      }
+
+      return { jpMeaning: "", viMeaning: text };
+    }
+
+    function splitClauses(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return [];
+      const parts = clean
+        .split(/(?<=[、，。！？・\n])/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return parts.length > 1 ? parts : [clean];
+    }
+
+    function sleepInterruptible(ms, runId) {
+      return new Promise((resolve) => {
+        if (!listenActive || runId !== listenRunId) {
+          resolve(false);
+          return;
+        }
+        const timer = setTimeout(() => {
+          clearInterval(checkStop);
+          resolve(listenActive && runId === listenRunId);
+        }, ms);
+        const checkStop = setInterval(() => {
+          if (!listenActive || runId !== listenRunId) {
+            clearTimeout(timer);
+            clearInterval(checkStop);
+            resolve(false);
+          }
+        }, 80);
+      });
+    }
+
+    function speakUtteranceAsync(text, lang, rate, runId, preferFemale = false) {
+      return new Promise((resolve) => {
+        const clean = String(text || "").trim();
+        if (!clean || !listenActive || runId !== listenRunId) {
+          resolve(false);
+          return;
+        }
+        if (!("speechSynthesis" in window)) {
+          resolve(false);
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = lang;
+        utter.rate = rate;
+        const voice = findVoiceByLang(lang, preferFemale);
+        if (voice) utter.voice = voice;
+
+        let settled = false;
+        const finish = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(watchdog);
+          resolve(ok);
+        };
+
+        const estimatedMs = Math.max(2200, clean.length * 190 + 1200);
+        const watchdog = setTimeout(() => {
+          window.speechSynthesis.cancel();
+          finish(listenActive && runId === listenRunId);
+        }, estimatedMs);
+
+        utter.onend = () => finish(listenActive && runId === listenRunId);
+        utter.onerror = () => finish(listenActive && runId === listenRunId);
+
+        try {
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          finish(false);
+        }
+      });
+    }
+
+    function speakSingleText(text, lang, rate, preferFemale = false) {
+      if (!text || !("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      utter.rate = rate;
+      const voice = findVoiceByLang(lang, preferFemale);
+      if (voice) utter.voice = voice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function speakClausesSequence() {
+      const item = getCurrentItem();
+      if (!item) return;
+      if (!("speechSynthesis" in window)) {
+        notify("Browser does not support text-to-speech");
+        return;
+      }
+
+      listenActive = true;
+      listenRunId += 1;
+      const runId = listenRunId;
+      updateListenButton();
+
+      const rate = parseFloat($("rateSelect").value) || 1.15;
+      const clauses = splitClauses(item.sentence || item.reading);
+
+      for (const cl of clauses) {
+        if (!listenActive || runId !== listenRunId) return;
+        const ok = await speakUtteranceAsync(cl, "ja-JP", rate, runId, false);
+        if (!ok || !listenActive || runId !== listenRunId) return;
+        const paused = await sleepInterruptible(280, runId);
+        if (!paused) return;
+      }
+
+      if (item.meaning && listenActive && runId === listenRunId) {
+        const { jpMeaning, viMeaning } = splitMeaningParts(item.meaning);
+        if (jpMeaning) {
+          await speakUtteranceAsync(jpMeaning, "ja-JP", rate, runId, false);
+        }
+        if (viMeaning && listenActive && runId === listenRunId) {
+          await speakUtteranceAsync(viMeaning, "vi-VN", 1.18, runId, true);
+        }
+      }
+
+      if (runId === listenRunId) {
+        stopListen(false);
+      }
+    }
+
+    async function runListenLoop(runId) {
+      while (listenActive && runId === listenRunId && currentDeck !== null && viewIndices.length > 0) {
+        const deck = decks[currentDeck];
+        if (!deck || !deck.items.length) break;
+
+        if (viewPos >= viewIndices.length) viewPos = 0;
+        renderPassage();
+        const item = deck.items[viewIndices[viewPos]];
+        const jpRate = parseFloat($("rateSelect").value) || 1.15;
+
+        if (item.sentence) {
+          const okSentence = await speakUtteranceAsync(item.sentence, "ja-JP", jpRate, runId, false);
+          if (!okSentence || !listenActive || runId !== listenRunId) break;
+
+          const pauseAfterSentence = await sleepInterruptible(260, runId);
+          if (!pauseAfterSentence) break;
+        }
+
+        if (item.meaning) {
+          const { jpMeaning, viMeaning } = splitMeaningParts(item.meaning);
+          if (jpMeaning) {
+            const okJpMeaning = await speakUtteranceAsync(jpMeaning, "ja-JP", jpRate, runId, false);
+            if (!okJpMeaning || !listenActive || runId !== listenRunId) break;
+
+            if (viMeaning) {
+              const pauseParts = await sleepInterruptible(200, runId);
+              if (!pauseParts) break;
+            }
+          }
+          if (viMeaning) {
+            const okViMeaning = await speakUtteranceAsync(viMeaning, "vi-VN", 1.18, runId, true);
+            if (!okViMeaning || !listenActive || runId !== listenRunId) break;
+          }
+        }
+
+        const pauseBetweenItems = await sleepInterruptible(420, runId);
+        if (!pauseBetweenItems) break;
+
+        if (loopEnabled) {
+          continue;
+        }
+
+        if (viewPos + 1 >= viewIndices.length) {
+          stopListen(false);
+          notify("Finished listening to all passages");
+          break;
+        }
+        viewPos += 1;
+      }
+
+      if (runId === listenRunId && listenActive) {
+        stopListen(false);
+      }
+    }
+
+    function toggleListen() {
+      if (currentDeck === null || !viewIndices.length) return;
+      if (!("speechSynthesis" in window)) {
+        notify("Browser does not support text-to-speech");
+        return;
+      }
+      if (listenActive) {
+        stopListen(true);
+      } else {
+        listenActive = true;
+        listenRunId += 1;
+        updateListenButton();
+        notify("Listening: On");
+        runListenLoop(listenRunId);
+      }
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    window.addEventListener("beforeunload", () => stopListen(false));
+
+    function normalizeItem(raw) {
+      if (typeof raw === "string") {
+        return { scene: "Business", sentence: raw, reading: "", meaning: "", note: "" };
+      }
+      return {
+        scene: raw.scene ?? raw.context ?? raw.category ?? raw.situation ?? "Business",
+        sentence: raw.sentence ?? raw.japanese ?? raw.passage ?? raw.text ?? raw.phrase ?? raw.word ?? "",
+        reading: raw.reading ?? raw.kana ?? raw.hiragana ?? "",
+        meaning: raw.meaning ?? raw.translation ?? raw.vn ?? raw.vietnamese ?? raw["Ý nghĩa tiếng Việt"] ?? "",
+        note: raw.note ?? raw.nuance ?? raw.comment ?? ""
+      };
+    }
+
+    function parseJsonItems(text) {
+      const parsed = JSON.parse(text);
+      const arr = Array.isArray(parsed)
+        ? parsed
+        : parsed.passages ?? parsed.sentences ?? parsed.items ?? parsed.data ?? parsed.phrases ?? [];
+      return arr.map(normalizeItem).filter((x) => x.sentence || x.meaning);
+    }
+
+    async function loadJsonFiles(fileList) {
+      if (!fileList || !fileList.length) return;
+      for (const f of fileList) {
+        if (!f.name.toLowerCase().endsWith(".json")) {
+          notify(`Skipped "${f.name}": not a .json file`);
+          continue;
+        }
+        try {
+          const text = await f.text();
+          const normalized = parseJsonItems(text);
+          if (!normalized.length) throw new Error("Empty");
+
+          const existingIdx = decks.findIndex((d) => d.name === f.name);
+          if (existingIdx >= 0) {
+            decks[existingIdx].items = normalized;
+          } else {
+            decks.push({ name: f.name, items: normalized });
+          }
+          notify(`Loaded: ${f.name} (${normalized.length} items)`);
+        } catch (err) {
+          notify(`${f.name}: Invalid JSON format`);
+        }
+      }
+      renderDeckList();
+      if (currentDeck === null && decks.length > 0) {
+        selectDeck(0);
+      } else if (currentDeck !== null) {
+        syncJsonEditor();
+      }
+      $("filePicker").value = "";
+    }
+
+    function syncJsonEditor() {
+      if (currentDeck === null || !decks[currentDeck]) {
+        $("jsonEditor").value = "";
+        $("editorStatus").textContent = "No active set selected.";
+        $("editorStatus").classList.remove("error");
+        return;
+      }
+      $("jsonEditor").value = JSON.stringify(decks[currentDeck].items, null, 2);
+      $("editorStatus").textContent = `Active set: ${decks[currentDeck].name} (${decks[currentDeck].items.length} items)`;
+      $("editorStatus").classList.remove("error");
+    }
+
+    function applyEditorJson() {
+      const rawText = $("jsonEditor").value.trim();
+      if (!rawText) {
+        $("editorStatus").textContent = "Please paste a valid JSON array first.";
+        $("editorStatus").classList.add("error");
+        return;
+      }
+      try {
+        const items = parseJsonItems(rawText);
+        if (!items.length) {
+          $("editorStatus").textContent = "JSON contains no valid items (need sentence or meaning).";
+          $("editorStatus").classList.add("error");
+          return;
+        }
+        stopSpeech();
+        if (currentDeck === null) {
+          decks.push({ name: "Custom-Passage.json", items });
+          selectDeck(decks.length - 1);
+        } else {
+          decks[currentDeck].items = items;
+          knownSet.clear();
+          reviewSet.clear();
+          populateSceneSelect();
+          rebuildViewIndices(true);
+          renderDeckList();
+          renderPassage();
+          syncJsonEditor();
+        }
+        notify(`Applied ${items.length} items`);
+      } catch (err) {
+        $("editorStatus").textContent = `JSON syntax error: ${err.message}`;
+        $("editorStatus").classList.add("error");
+      }
+    }
+
+    function clearCurrentDeck() {
+      if (currentDeck === null) {
+        $("jsonEditor").value = "";
+        $("editorStatus").textContent = "Cleared editor.";
+        $("editorStatus").classList.remove("error");
+        return;
+      }
+      stopSpeech();
+      decks.splice(currentDeck, 1);
+      knownSet.clear();
+      reviewSet.clear();
+      renderDeckList();
+      if (decks.length > 0) {
+        selectDeck(0);
+      } else {
+        currentDeck = null;
+        viewIndices = [];
+        viewPos = 0;
+        $("studyView").classList.add("hide");
+        $("emptyState").classList.remove("hide");
+        syncJsonEditor();
+      }
+      notify("Removed passage set");
+    }
+
+    function renderDeckList() {
+      const container = $("fileList");
+      container.innerHTML = "";
+      if (!decks.length) {
+        container.innerHTML = '<div class="hint">No JSON files loaded yet.</div>';
+        return;
+      }
+      decks.forEach((d, idx) => {
+        const el = document.createElement("div");
+        el.className = "file-item" + (idx === currentDeck ? " active" : "");
+        el.innerHTML = `
+          <div>
+            <strong title="${esc(d.name)}">${esc(d.name)}</strong>
+            <small>${d.items.length} items</small>
+          </div>
+          <span class="count">JSON</span>
+        `;
+        el.addEventListener("click", () => selectDeck(idx));
+        container.appendChild(el);
+      });
+    }
+
+    function populateSceneSelect() {
+      const sel = $("sceneSelect");
+      const prev = sel.value || "ALL";
+      const items = currentDeck !== null ? decks[currentDeck].items : [];
+      const scenes = [...new Set(items.map((x) => x.scene || "Business"))];
+      sel.innerHTML = `<option value="ALL">All scenes (${items.length})</option>`;
+      for (const sc of scenes) {
+        const cnt = items.filter((x) => (x.scene || "Business") === sc).length;
+        const opt = document.createElement("option");
+        opt.value = sc;
+        opt.textContent = `${sc} (${cnt})`;
+        sel.appendChild(opt);
+      }
+      sel.value = scenes.includes(prev) ? prev : "ALL";
+    }
+
+    function rebuildViewIndices(resetPos = true) {
+      if (currentDeck === null) {
+        viewIndices = [];
+        viewPos = 0;
+        return;
+      }
+      const items = decks[currentDeck].items;
+      const selectedScene = $("sceneSelect").value;
+      const q = $("quickSearch").value.trim().toLowerCase();
+
+      const nextIndices = [];
+      items.forEach((it, idx) => {
+        const sc = it.scene || "Business";
+        if (selectedScene !== "ALL" && sc !== selectedScene) return;
+        if (q) {
+          const hay = `${idx + 1} ${sc} ${it.sentence} ${it.reading} ${it.meaning} ${it.note}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+        nextIndices.push(idx);
+      });
+
+      viewIndices = nextIndices;
+      if (resetPos || viewPos >= viewIndices.length) {
+        viewPos = 0;
+      }
+    }
+
+    function getCurrentItem() {
+      if (currentDeck === null || !viewIndices.length) return null;
+      const realIdx = viewIndices[viewPos];
+      return decks[currentDeck].items[realIdx] || null;
+    }
+
+    function setActiveTab(tabName) {
+      activeTab = tabName === "clauses" ? "clauses" : "passage";
+      const isClauses = activeTab === "clauses";
+
+      $("tabPassage").classList.toggle("active", !isClauses);
+      $("tabPassage").setAttribute("aria-selected", String(!isClauses));
+
+      $("tabClauses").classList.toggle("active", isClauses);
+      $("tabClauses").setAttribute("aria-selected", String(isClauses));
+
+      $("passageTabPanel").classList.toggle("hide", isClauses);
+      $("clausesTabPanel").classList.toggle("hide", !isClauses);
+    }
+
+    function selectDeck(idx) {
+      stopSpeech();
+      currentDeck = idx;
+      viewPos = 0;
+      knownSet.clear();
+      reviewSet.clear();
+      listOpen = false;
+      listFilter = "all";
+      document.querySelectorAll("#filterBar .filter-chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.filter === "all");
+      });
+      $("quickSearch").value = "";
+      $("listPanel").classList.add("hide");
+      $("listBtn").classList.remove("soft");
+      $("emptyState").classList.add("hide");
+      $("studyView").classList.remove("hide");
+      populateSceneSelect();
+      rebuildViewIndices(true);
+      renderDeckList();
+      renderPassage();
+      syncJsonEditor();
+    }
+
+    function getKey(realIdx) {
+      return `${currentDeck}:${realIdx}`;
+    }
+
+    function updateStats() {
+      if (currentDeck === null) return;
+      const total = decks[currentDeck].items.length;
+      let knownCount = 0;
+      let reviewCount = 0;
+      for (let i = 0; i < total; i++) {
+        const k = getKey(i);
+        if (knownSet.has(k)) knownCount++;
+        if (reviewSet.has(k)) reviewCount++;
+      }
+      $("filterAll").textContent = `All (${total})`;
+      $("filterKnown").textContent = `Mastered (${knownCount})`;
+      $("filterReview").textContent = `Practice (${reviewCount})`;
+      $("statsSummary").innerHTML = `
+        <span class="stat-pill known">✓ ${knownCount} mastered</span>
+        <span class="stat-pill review">↻ ${reviewCount} practice</span>
+      `;
+    }
+
+    function renderPassageList() {
+      if (currentDeck === null) return;
+      const container = $("listItems");
+      const items = decks[currentDeck].items;
+      container.innerHTML = "";
+
+      let count = 0;
+      viewIndices.forEach((realIdx, pos) => {
+        const it = items[realIdx];
+        const k = getKey(realIdx);
+        const isKnown = knownSet.has(k);
+        const isReview = reviewSet.has(k);
+
+        if (listFilter === "known" && !isKnown) return;
+        if (listFilter === "review" && !isReview) return;
+
+        count++;
+        const row = document.createElement("div");
+        row.className = "list-row" + (pos === viewPos ? " active" : "");
+
+        const main = document.createElement("div");
+        main.className = "row-main";
+        main.innerHTML = `
+          <div class="row-top">
+            <span class="row-idx">${realIdx + 1}.</span>
+            <strong>${esc(it.sentence)}</strong>
+            ${it.scene ? `<span class="row-ctx">[${esc(it.scene)}]</span>` : ""}
+          </div>
+          ${it.meaning ? `<div class="row-meaning">${esc(it.meaning)}</div>` : ""}
+        `;
+
+        const right = document.createElement("div");
+        if (isKnown) right.innerHTML = `<span class="status-badge known">Mastered</span>`;
+        else if (isReview) right.innerHTML = `<span class="status-badge review">Practice</span>`;
+
+        row.appendChild(main);
+        row.appendChild(right);
+        row.addEventListener("click", () => {
+          stopSpeech();
+          viewPos = pos;
+          listOpen = false;
+          $("listPanel").classList.add("hide");
+          $("listBtn").classList.remove("soft");
+          renderPassage();
+        });
+        container.appendChild(row);
+      });
+
+      if (!count) {
+        container.innerHTML = `<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px;">No matching items</div>`;
+      }
+    }
+
+    function syncReadingVisibility(hasReading) {
+      $("readingLine").classList.toggle("hide", hideReading || !hasReading);
+      $("toggleReadingBtn").textContent = hideReading ? "📖 Hira: Hide" : "📖 Hira: Show";
+      $("toggleReadingBtn").classList.toggle("soft", hideReading);
+    }
+
+    function renderClausesTab(sentence) {
+      const listEl = $("clauseList");
+      listEl.innerHTML = "";
+      const clauses = splitClauses(sentence);
+      $("clausesSummary").textContent = `${clauses.length} clause(s) — tap a clause to hear it`;
+
+      clauses.forEach((cl, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "clause-row";
+        btn.innerHTML = `
+          <span class="clause-text">${esc(cl)}</span>
+          <span class="clause-idx">#${i + 1} 🔊</span>
+        `;
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          const rate = parseFloat($("rateSelect").value) || 1.15;
+          speakSingleText(cl, "ja-JP", rate, false);
+        });
+        listEl.appendChild(btn);
+      });
+    }
+
+    function renderPassage() {
+      if (currentDeck === null) return;
+      const deck = decks[currentDeck];
+      $("deckName").textContent = deck.name;
+      showVi = false;
+
+      if (!viewIndices.length) {
+        $("counter").textContent = `0 / 0`;
+        $("progress").style.width = `0%`;
+        $("sceneTag").textContent = "No match";
+        $("jpSentence").textContent = "No passages match the current scene or search filter.";
+        $("clauseList").innerHTML = "";
+        $("clausesSummary").textContent = "0 clauses";
+        $("readingLine").textContent = "";
+        $("viLine").classList.add("hide");
+        $("noteLine").classList.add("hide");
+        updateStats();
+        if (listOpen) renderPassageList();
+        return;
+      }
+
+      const realIdx = viewIndices[viewPos];
+      const item = deck.items[realIdx];
+
+      $("counter").textContent = `${viewPos + 1} / ${viewIndices.length}`;
+      $("progress").style.width = `${((viewPos + 1) / viewIndices.length) * 100}%`;
+      $("sceneTag").textContent = item.scene || "Business";
+
+      $("jpSentence").textContent = item.sentence;
+      renderClausesTab(item.sentence);
+      setActiveTab(activeTab);
+
+      $("readingLine").textContent = item.reading ? `【${item.reading}】` : "";
+      $("jpTextWrap").classList.toggle("hide", hideJpText);
+      $("hiddenHint").classList.toggle("hide", !hideJpText);
+      syncReadingVisibility(Boolean(item.reading));
+
+      $("viLine").textContent = item.meaning || "No meaning provided";
+      $("viLine").classList.toggle("hide", !showVi);
+      $("toggleViBtn").textContent = showVi ? "🌐 Meaning: Show" : "🌐 Meaning: Hide";
+      $("toggleViBtn").classList.toggle("soft", showVi);
+
+      if (item.note) {
+        $("noteLine").textContent = item.note;
+        $("noteLine").classList.toggle("hide", !showVi);
+      } else {
+        $("noteLine").classList.add("hide");
+      }
+
+      updateStats();
+      if (listOpen) renderPassageList();
+    }
+
+    function movePassage(delta) {
+      if (currentDeck === null || !viewIndices.length) return;
+      stopSpeech();
+      const len = viewIndices.length;
+      viewPos = (viewPos + delta + len) % len;
+      renderPassage();
+    }
+
+    function shuffleView() {
+      if (viewIndices.length < 2) return;
+      stopSpeech();
+      for (let i = viewIndices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [viewIndices[i], viewIndices[j]] = [viewIndices[j], viewIndices[i]];
+      }
+      viewPos = 0;
+      renderPassage();
+      notify("Shuffled order");
+    }
+
+    function toggleMeaning() {
+      if (currentDeck === null || !viewIndices.length) return;
+      const item = getCurrentItem();
+      showVi = !showVi;
+      $("viLine").classList.toggle("hide", !showVi);
+      $("toggleViBtn").textContent = showVi ? "🌐 Meaning: Show" : "🌐 Meaning: Hide";
+      $("toggleViBtn").classList.toggle("soft", showVi);
+      if (item?.note) {
+        $("noteLine").classList.toggle("hide", !showVi);
+      }
+    }
+
+    function bindEvents() {
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      $("shadowCard")?.addEventListener("touchstart", (e) => {
+        if (!e.changedTouches.length) return;
+        touchStartX = e.changedTouches[0].clientX;
+        touchStartY = e.changedTouches[0].clientY;
+      }, { passive: true });
+
+      $("shadowCard")?.addEventListener("touchend", (e) => {
+        if (!e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          if (dx < 0) movePassage(1);
+          else movePassage(-1);
+        }
+      }, { passive: true });
+
+      window.addEventListener("keydown", (e) => {
+        if (currentDeck === null || ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+        if (e.key === "ArrowRight") movePassage(1);
+        if (e.key === "ArrowLeft") movePassage(-1);
+      });
+
+      $("toggleSidebarBtn")?.addEventListener("click", () => {
+        sidebarOpen = !sidebarOpen;
+        $("sidebarPanel").classList.toggle("collapsed", !sidebarOpen);
+        $("mainLayout").classList.toggle("sidebar-collapsed", !sidebarOpen);
+        $("toggleSidebarBtn").classList.toggle("soft", sidebarOpen);
+        $("toggleSidebarBtn").textContent = sidebarOpen ? "☰ Menu: On" : "☰ Menu: Off";
+      });
+
+      $("closeSidebarBtn")?.addEventListener("click", () => {
+        sidebarOpen = false;
+        $("sidebarPanel").classList.add("collapsed");
+        $("mainLayout").classList.add("sidebar-collapsed");
+        $("toggleSidebarBtn").classList.remove("soft");
+        $("toggleSidebarBtn").textContent = "📚 Menu: Off";
+      });
+
+      $("addFilesSidebar")?.addEventListener("click", pickFiles);
+      $("emptyAdd")?.addEventListener("click", pickFiles);
+      $("filePicker")?.addEventListener("change", (e) => loadJsonFiles([...(e.target.files || [])]));
+
+      $("applyJsonBtn")?.addEventListener("click", applyEditorJson);
+      $("clearDeckBtn")?.addEventListener("click", clearCurrentDeck);
+
+      $("tabPassage")?.addEventListener("click", () => setActiveTab("passage"));
+      $("tabClauses")?.addEventListener("click", () => setActiveTab("clauses"));
+      $("playClausesBtn")?.addEventListener("click", speakClausesSequence);
+
+      $("sceneSelect")?.addEventListener("change", () => {
+        stopSpeech();
+        rebuildViewIndices(true);
+        renderPassage();
+      });
+
+      $("quickSearch")?.addEventListener("input", () => {
+        rebuildViewIndices(true);
+        renderPassage();
+      });
+
+      $("shuffleBtn")?.addEventListener("click", shuffleView);
+      $("listenBtn")?.addEventListener("click", toggleListen);
+
+      $("loopBtn")?.addEventListener("click", () => {
+        loopEnabled = !loopEnabled;
+        $("loopBtn").textContent = loopEnabled ? "🔁 Loop: On" : "🔁 Loop: Off";
+        $("loopBtn").classList.toggle("soft", loopEnabled);
+        if (loopEnabled && !listenActive && currentDeck !== null && viewIndices.length > 0) {
+          toggleListen();
+        }
+      });
+
+      $("toggleTextBtn")?.addEventListener("click", () => {
+        hideJpText = !hideJpText;
+        $("toggleTextBtn").textContent = hideJpText ? "👁️ Japanese: Hide" : "👁️ Japanese: Show";
+        $("toggleTextBtn").classList.toggle("soft", hideJpText);
+        $("jpTextWrap").classList.toggle("hide", hideJpText);
+        $("hiddenHint").classList.toggle("hide", !hideJpText);
+      });
+
+      $("toggleReadingBtn")?.addEventListener("click", () => {
+        hideReading = !hideReading;
+        const item = getCurrentItem();
+        syncReadingVisibility(Boolean(item?.reading));
+      });
+
+      $("toggleViBtn")?.addEventListener("click", toggleMeaning);
+
+      $("listBtn")?.addEventListener("click", () => {
+        if (currentDeck === null) return;
+        listOpen = !listOpen;
+        $("listBtn").classList.toggle("soft", listOpen);
+        $("listPanel").classList.toggle("hide", !listOpen);
+        if (listOpen) {
+          renderPassageList();
+        }
+      });
+
+      document.querySelectorAll("#filterBar .filter-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          listFilter = chip.dataset.filter;
+          document.querySelectorAll("#filterBar .filter-chip").forEach((c) => {
+            c.classList.toggle("active", c.dataset.filter === listFilter);
+          });
+          renderPassageList();
+        });
+      });
+
+      $("markKnown")?.addEventListener("click", () => {
+        if (currentDeck === null || !viewIndices.length) return;
+        const k = getKey(viewIndices[viewPos]);
+        knownSet.add(k);
+        reviewSet.delete(k);
+        updateStats();
+        notify("Marked as Mastered");
+        movePassage(1);
+      });
+
+      $("markReview")?.addEventListener("click", () => {
+        if (currentDeck === null || !viewIndices.length) return;
+        const k = getKey(viewIndices[viewPos]);
+        reviewSet.add(k);
+        knownSet.delete(k);
+        updateStats();
+        notify("Added to Practice list");
+        movePassage(1);
+      });
+    }
+
+    bindEvents();
+    renderDeckList();
+  </script>
+</body>
+</html>
